@@ -1311,6 +1311,56 @@ Namespace OMS.Data
 
         End Function
         ''' <summary>
+        ''' Order_stage の order_type の件数を取得する
+        ''' </summary>
+        ''' <param name="conn"></param>
+        ''' <param name="tran"></param>
+        ''' <returns></returns>
+        Public Function GetOrderTypeCounts(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As (count1 As Integer, count2 As Integer, count3 As Integer)
+            '' 接続文字列（環境に合わせて変更してください）
+            'Dim connString As String = "User Id=ユーザー名;Password=パスワード;Data Source=ホスト名:1521/サービス名;"
+
+            ' 実行するSQL
+            Dim sql As String = $"
+            SELECT
+                COUNT(CASE WHEN order_type = 1 THEN 1 END) AS cnt_type1,
+                COUNT(CASE WHEN order_type = 2 THEN 1 END) AS cnt_type2,
+                COUNT(CASE WHEN order_type = 3 THEN 1 END) AS cnt_type3
+            FROM
+                {GetTableName(type)} "
+
+            Dim count1 As Integer = 0
+            Dim count2 As Integer = 0
+            Dim count3 As Integer = 0
+
+            'Using conn As New OracleConnection(connString)
+            Using cmd As New OracleCommand(sql, conn)
+                Try
+                    'conn.Open()
+
+                    Using reader As OracleDataReader = cmd.ExecuteReader()
+                        If reader.Read() Then
+                            ' それぞれの件数を取得
+                            count1 = Convert.ToInt32(reader("cnt_type1"))
+                            count2 = Convert.ToInt32(reader("cnt_type2"))
+                            count3 = Convert.ToInt32(reader("cnt_type3"))
+
+                            ' 結果の確認（例：コンソール出力）
+                            Console.WriteLine($"order_type 1: {count1} 件")
+                            Console.WriteLine($"order_type 2: {count2} 件")
+                            Console.WriteLine($"order_type 3: {count3} 件")
+                        End If
+                    End Using
+
+                Catch ex As Exception
+                    ' エラー処理
+                    Console.WriteLine("エラーが発生しました: " & ex.Message)
+                End Try
+            End Using
+            'End Using
+            Return (count1, count2, count3)
+        End Function
+        ''' <summary>
         ''' DataTable to class
         ''' R.sagisaka create
         ''' </summary>

@@ -1078,6 +1078,108 @@ Namespace OMS.Data
             Return errorMessage
 
         End Function
+
+        ''' <summary>
+        ''' prod_plan_stage に存在する prod_plan を条件で削除する 生産計画: 確定レコードの削除
+        ''' </summary>
+        ''' <param name="conn"></param>
+        ''' <param name="tran"></param>
+        ''' <returns></returns>
+        Public Function DeleteMatchingProdPlans(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As String
+            '' 接続文字列（環境に合わせて変更してください）
+            'Dim connString As String = "User Id=ユーザー名;Password=パスワード;Data Source=ホスト名:1521/サービス名;"
+            Dim errorMessage = ""
+
+            ' 実行するDELETE文
+            Dim sql As String = "
+            DELETE FROM prod_plan p
+            WHERE EXISTS (
+                SELECT 1
+                FROM prod_plan_stage s
+                WHERE s.CUSTOMER_ORDER_NO = p.CUSTOMER_ORDER_NO
+                  AND s.ITEM_NO = p.ITEM_NO
+            )"
+
+            'Using conn As New OracleConnection(connString)
+            ' conn.Open()
+
+            ' トランザクションを開始
+            'Using trans As OracleTransaction = conn.BeginTransaction()
+            Using cmd As New OracleCommand(sql, conn)
+                cmd.Transaction = tran
+
+                Try
+                    ' DELETEを実行し、削除された件数を取得
+                    Dim deletedCount As Integer = cmd.ExecuteNonQuery()
+
+                    '' 正常終了したらコミットして確定
+                    'trans.Commit()
+                    'Console.WriteLine($"{deletedCount} 件のレコードを削除しました。")
+
+                Catch ex As Exception
+                    ' エラー発生時はロールバックして削除を取り消す
+                    'trans.Rollback()
+                    'Console.WriteLine("削除中にエラーが発生したためロールバックしました: " & ex.Message)
+                    errorMessage = ex.Message & "削除中にエラーが発生しました "
+                End Try
+            End Using
+            'End Using
+            'End Using
+            Return errorMessage
+        End Function
+        ''' <summary>
+        ''' prod_plan_stage に存在する prod_plan を条件で削除する 生産計画: 納入指示レコードの削除
+        ''' </summary>
+        ''' <param name="conn"></param>
+        ''' <param name="tran"></param>
+        ''' <param name="type"></param>
+        ''' <returns></returns>
+        Public Function DeleteValidMatchingProdPlans(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As String
+            '' 接続文字列（環境に合わせて変更してください）
+            'Dim connString As String = "User Id=ユーザー名;Password=パスワード;Data Source=ホスト名:1521/サービス名;"
+            Dim errorMessage = ""
+
+            ' 実行するDELETE文
+            ' 実行するDELETE文
+            Dim sql As String = "
+            DELETE FROM prod_plan p
+            WHERE (p.status <> 'POST_PLAN_DUE_SET' OR p.status IS NULL)
+              AND EXISTS (
+                  SELECT 1
+                  FROM prod_plan_stage s
+                  WHERE s.CUSTOMER_ORDER_NO = p.CUSTOMER_ORDER_NO
+                    AND s.ITEM_NO = p.ITEM_NO
+                    AND TRIM(s.INFO_TYPE) IS NOT NULL
+              )"
+            'Using conn As New OracleConnection(connString)
+            'conn.Open()
+
+            '' トランザクションを開始
+            'Using trans As OracleTransaction = conn.BeginTransaction()
+            Using cmd As New OracleCommand(sql, conn)
+                cmd.Transaction = tran
+
+                Try
+                    ' DELETEを実行し、削除された件数を取得
+                    Dim deletedCount As Integer = cmd.ExecuteNonQuery()
+
+                    '' 正常終了したらコミットして確定
+                    'trans.Commit()
+                    'Console.WriteLine($"{deletedCount} 件の有効データを削除しました。")
+
+                Catch ex As Exception
+                    ' エラー発生時はロールバック
+                    'trans.Rollback()
+                    'Console.WriteLine("削除中にエラーが発生したためロールバックしました: " & ex.Message)
+                    errorMessage = ex.Message & "削除中にエラーが発生しました "
+                End Try
+            End Using
+            'End Using
+            'End Using
+            Return errorMessage
+
+        End Function
+
         '''' <summary>
         '''' 登録済みの Orders レコードを OrdersStage のstatus から検索し該当レコードを削除する
         '''' ORDERS_STAGE（受注ワークテーブル）のSTATUS（ステータス）が[PLAN_SET]で登録されているレコードの
