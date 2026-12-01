@@ -1096,87 +1096,87 @@ Namespace Pages.Orders
                     '----------------------------
                     additionalparam = "ORDER BY customer_setting_id, customer_item_no, due_date "
                     Dim registerdOrders = OrdersStageRow.ToOrdersRow(reps.ToClass(reps.GetRegisteredOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, idSelectList, additionalparam)))
-                        errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerdOrders))
-                        '#If DEBUG Then
-                        '                ' #### DEBUG
-                        '                tran.Commit()
-                        '                tran = conn.BeginTransaction()
-                        '                ' #### DEBUG
-                        '#End If
+                    errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerdOrders))
+                    '#If DEBUG Then
+                    '                ' #### DEBUG
+                    '                tran.Commit()
+                    '                tran = conn.BeginTransaction()
+                    '                ' #### DEBUG
+                    '#End If
 
-                        If (CheckError(errors)) Then
-                            ' エラー
-                            DBError(tran)
-                        End If
-
-                        '---------------------------- 
-                        ' INSERT (生産計画履歴)
-                        ' Insert 登録済みの ProdPlanStageからPlodPlanHistory へ登録
-                        '---------------------------- 
-                        errors.Add(reph.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerdOrders))
-                        '#If DEBUG Then
-                        '                ' #### DEBUG
-                        '                tran.Commit()
-                        '                tran = conn.BeginTransaction()
-                        '                ' #### DEBUG
-                        '#End If
-                        If (CheckError(errors)) Then
-                            ' エラー
-                            DBError(tran)
-                        End If
-
-                        '' 2026/11/06 仕様変更 ---------------------
-                        '' 2026/10/08 仕様変更 ---------------------
-                        ''idSelectList 生産計画処理を行った　CustomerSettingId リスト
-                        ''---------------------------- 
-                        '' DELETE (受注)
-                        ''---------------------------- 
-                        'errors.Add(repo.DeleteOrders(conn, tran, idSelectList))
-                        'If (CheckError(errors)) Then
-                        '    ' エラー
-                        '    DBError(tran)
-                        'End If
-                        ''---------------------------- 
-                        '' INSERT (受注)
-                        ''---------------------------- 
-                        'errors.Add(repo.CopyStageToOrders(conn, tran, idSelectList))
-                        'If (CheckError(errors)) Then
-                        '    ' エラー
-                        '    DBError(tran)
-                        'End If
-                        ''---------------------------- 
-                        '' INSERT (受注履歴)
-                        ''---------------------------- 
-                        'errors.Add(repo.CopyOrderToHistory(conn, tran, idSelectList))                        
-                        'If (CheckError(errors)) Then
-                        '    ' エラー
-                        '    DBError(tran)
-                        'End If
-                        '' 2026/10/08 仕様変更 ---------------------
-
-                        '----------------------------
-                        ' Excel 出力
-                        '----------------------------
-                        If (registerdOrders.Count <> 0) Then
-                            Dim fileList As List(Of String) = New List(Of String)()
-                            Dim filename = IO.Path.Combine(Server.MapPath("~/App_Data/Files/"), GetExcelFilename())
-                            'errors.Add(exout.OrderExcelFile(filename, registerdOrders))
-                            errors.Add(ProductPlanExcelOut(filename, registerdOrders))
-                            If (CheckError(errors)) Then
-                                ' エラー
-                            End If
-                            ' Excel ファイル転送
-                            fileList.Add(filename)
-                            Dim orderFilename = repo.GeOrderZipFilename("生産計画_出力日時", ProcessingStartDate)
-
-                            ' 別ページでDownload 処理を行う
-                            Dim fileListName = IO.Path.Combine(Server.MapPath("~/App_Data/Files/"), Utils.GetTempFileName("FileList.txt"))
-                            Utils.SaveFileList(fileListName, fileList)
-                            Dim url As String = $"DownloadProcess.ashx?file={HttpUtility.UrlEncode(orderFilename)}&list={HttpUtility.UrlEncode(fileListName)}"
-                            Dim script As String = $"document.getElementById('downloadFrame').src = '{url}';"
-                            ClientScript.RegisterStartupScript(Me.GetType(), "downloadScript", script, True)
-                        End If
+                    If (CheckError(errors)) Then
+                        ' エラー
+                        DBError(tran)
                     End If
+
+                    '---------------------------- 
+                    ' INSERT (生産計画履歴)
+                    ' Insert 登録済みの ProdPlanStageからPlodPlanHistory へ登録
+                    '---------------------------- 
+                    errors.Add(reph.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerdOrders))
+                    '#If DEBUG Then
+                    '                ' #### DEBUG
+                    '                tran.Commit()
+                    '                tran = conn.BeginTransaction()
+                    '                ' #### DEBUG
+                    '#End If
+                    If (CheckError(errors)) Then
+                        ' エラー
+                        DBError(tran)
+                    End If
+
+                    '' 2026/11/06 仕様変更 ---------------------
+                    '' 2026/10/08 仕様変更 ---------------------
+                    ''idSelectList 生産計画処理を行った　CustomerSettingId リスト
+                    ''---------------------------- 
+                    '' DELETE (受注)
+                    ''---------------------------- 
+                    'errors.Add(repo.DeleteOrders(conn, tran, idSelectList))
+                    'If (CheckError(errors)) Then
+                    '    ' エラー
+                    '    DBError(tran)
+                    'End If
+                    ''---------------------------- 
+                    '' INSERT (受注)
+                    ''---------------------------- 
+                    'errors.Add(repo.CopyStageToOrders(conn, tran, idSelectList))
+                    'If (CheckError(errors)) Then
+                    '    ' エラー
+                    '    DBError(tran)
+                    'End If
+                    ''---------------------------- 
+                    '' INSERT (受注履歴)
+                    ''---------------------------- 
+                    'errors.Add(repo.CopyOrderToHistory(conn, tran, idSelectList))                        
+                    'If (CheckError(errors)) Then
+                    '    ' エラー
+                    '    DBError(tran)
+                    'End If
+                    '' 2026/10/08 仕様変更 ---------------------
+
+                    '----------------------------
+                    ' Excel 出力
+                    '----------------------------
+                    If (registerdOrders.Count <> 0) Then
+                        Dim fileList As List(Of String) = New List(Of String)()
+                        Dim filename = IO.Path.Combine(Server.MapPath("~/App_Data/Files/"), GetExcelFilename())
+                        'errors.Add(exout.OrderExcelFile(filename, registerdOrders))
+                        errors.Add(ProductPlanExcelOut(filename, registerdOrders))
+                        If (CheckError(errors)) Then
+                            ' エラー
+                        End If
+                        ' Excel ファイル転送
+                        fileList.Add(filename)
+                        Dim orderFilename = repo.GeOrderZipFilename("生産計画_出力日時", ProcessingStartDate)
+
+                        ' 別ページでDownload 処理を行う
+                        Dim fileListName = IO.Path.Combine(Server.MapPath("~/App_Data/Files/"), Utils.GetTempFileName("FileList.txt"))
+                        Utils.SaveFileList(fileListName, fileList)
+                        Dim url As String = $"DownloadProcess.ashx?file={HttpUtility.UrlEncode(orderFilename)}&list={HttpUtility.UrlEncode(fileListName)}"
+                        Dim script As String = $"document.getElementById('downloadFrame').src = '{url}';"
+                        ClientScript.RegisterStartupScript(Me.GetType(), "downloadScript", script, True)
+                    End If
+                End If
             Catch ex As Exception
                 errors.Add(ex.Message)
             Finally
@@ -1698,13 +1698,39 @@ Namespace Pages.Orders
                 ordersRows.ForEach(Sub(x) idList.Add(x.CustomerSettingId))
                 ' Customer Setting ID リスト重複をまとめる
                 Dim idSelectList = idList.Distinct().ToList()
-                Dim additionalParam = "AND active_flag = 'Y'  AND demand_status = 'F'  "
-                errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalParam))
-                If (CheckError(errors)) Then
-                    ' エラー 
-                    DBError(tran)
-                    Throw New Exception()
+
+                If (idSelectList.Count <> 0) Then
+                    ' 1 があるとき prod_plan のレコード削除
+                    ' 2 があるとき 客先発注No と 品目No. が一致するprod_planレコードを削除
+                    ' 3 があるとき 情報区分があるとき 2.と同じ
+                    '                        無いとき なにもしない
+                    Dim additionalparam = ""
+                    Dim oderTypeCount = reps.GetOrderTypeCounts(conn, tran, OrderRepository.OrdersTable.ProductPlan)
+                    If (oderTypeCount.count1 <> 0) Then
+                        additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 "
+                        errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
+                    End If
+                    If (oderTypeCount.count2 <> 0) Then
+                        errors.Add(repo.DeleteMatchingProdPlans(conn, tran, OrderRepository.OrdersTable.ProductPlan))
+                    End If
+                    If (oderTypeCount.count3 <> 0) Then
+                        errors.Add(repo.DeleteValidMatchingProdPlans(conn, tran, OrderRepository.OrdersTable.ProductPlan))
+                    End If
+                    If (CheckError(errors)) Then
+                        ' エラー
+                        DBError(tran)
+                        Throw New Exception()
+                    End If
                 End If
+
+                'Dim additionalParam = "AND active_flag = 'Y'  AND demand_status = 'F'  "
+                'errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalParam))
+                'If (CheckError(errors)) Then
+                '    ' エラー 
+                '    DBError(tran)
+                '    Throw New Exception()
+                'End If
+
                 '#If DEBUG Then
                 '            ' #### DEBUG
                 '            tran.Commit()

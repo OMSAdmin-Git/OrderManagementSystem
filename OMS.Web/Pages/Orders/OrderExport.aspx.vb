@@ -501,6 +501,15 @@ Namespace Pages.Orders
                     Throw New Exception("生産計画ワークの更新に失敗しました。")
                 End If
 
+                '' 2026/12/1 -> update の中に 組み込んだ
+                '' ワークエラー/過去日エラー の prod_plan status を EXPORTED にする
+                'errors.Add(repo.ProductionPlanUpdateError(conn, tran, ProcessingStartDate, loginUserId))
+                'If (CheckError(errors)) Then
+                '    ' エラー
+                '    DBError(tran)
+                '    Throw New Exception("生産計画ワークの更新に失敗しました。")
+                'End If
+
                 ' (DB 操作なので ファイル出力前に 処理を移動した)
 
                 ' Pharse-2

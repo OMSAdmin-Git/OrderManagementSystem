@@ -1213,57 +1213,57 @@ Namespace OMS.Data
 
         End Function
 
-        ''' <summary>
-        ''' 登録済みの Orders レコードを OrdersStage のstatus から検索し該当レコードを削除する
-        ''' ORDERS_STAGE（受注ワークテーブル）のSTATUS（ステータス）が[PLAN_SET]で登録されているレコードの
-        ''' CUSTOMER_SETTING_ID（取引先設定ID）で結合し、ORDERS（受注テーブル）のSTATUS（ステータス）が[DUE_SET]で登録されているレコード
-        ''' </summary>
-        ''' <param name="conn"></param>
-        ''' <param name="tran"></param>
-        ''' <returns></returns>
-        Public Function DeleteRegisteredOrders(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As String
+        '''' <summary>
+        '''' 登録済みの Orders レコードを OrdersStage のstatus から検索し該当レコードを削除する
+        '''' ORDERS_STAGE（受注ワークテーブル）のSTATUS（ステータス）が[PLAN_SET]で登録されているレコードの
+        '''' CUSTOMER_SETTING_ID（取引先設定ID）で結合し、ORDERS（受注テーブル）のSTATUS（ステータス）が[DUE_SET]で登録されているレコード
+        '''' </summary>
+        '''' <param name="conn"></param>
+        '''' <param name="tran"></param>
+        '''' <returns></returns>
+        'Public Function DeleteRegisteredOrders(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As String
 
-            Dim errorMessage = ""
-            Dim dt As New DataTable()
-            Try
-                Using cmd As New OracleCommand() With {.Connection = conn, .BindByName = True}
+        '    Dim errorMessage = ""
+        '    Dim dt As New DataTable()
+        '    Try
+        '        Using cmd As New OracleCommand() With {.Connection = conn, .BindByName = True}
 
-                    'Select Case count(*) FROM orders o
-                    'WHERE EXISTS (
-                    '                    SELECT 1 FROM orders_stage s 
-                    '    WHERE s.customer_setting_id = o.customer_setting_id
-                    ');
+        '            'Select Case count(*) FROM orders o
+        '            'WHERE EXISTS (
+        '            '                    SELECT 1 FROM orders_stage s 
+        '            '    WHERE s.customer_setting_id = o.customer_setting_id
+        '            ');
 
-                    cmd.CommandText =
-                    $"DELETE From {GetTableName(type)}
-                        Where customer_setting_id IN (
-                        Select Case customer_setting_id
-                        FROM {GetStageTableName(type)}
-                    ) "
+        '            cmd.CommandText =
+        '            $"DELETE From {GetTableName(type)}
+        '                Where customer_setting_id IN (
+        '                Select Case customer_setting_id
+        '                FROM {GetStageTableName(type)}
+        '            ) "
 
-                    'cmd.CommandText = $"
-                    '        DELETE 
-                    '            o
-                    '        FROM 
-                    '            {GetTableName(type)} o 
-                    '        INNER JOIN 
-                    '            order_stage os 
-                    '        ON 
-                    '            o.customer_setting_id = OS.customer_setting_id 
-                    '        WHERE 
-                    '            os.status = 'PLAN_SET' 
-                    '            And o.status = 'DUE_SET'; 
-                    '         "
-                    cmd.ExecuteNonQuery()
-                End Using
-            Catch e As OracleException
-                errorMessage = "Number: " & e.Number & vbCrLf & "Message: " & e.Message
-            Finally
-            End Try
+        '            'cmd.CommandText = $"
+        '            '        DELETE 
+        '            '            o
+        '            '        FROM 
+        '            '            {GetTableName(type)} o 
+        '            '        INNER JOIN 
+        '            '            order_stage os 
+        '            '        ON 
+        '            '            o.customer_setting_id = OS.customer_setting_id 
+        '            '        WHERE 
+        '            '            os.status = 'PLAN_SET' 
+        '            '            And o.status = 'DUE_SET'; 
+        '            '         "
+        '            cmd.ExecuteNonQuery()
+        '        End Using
+        '    Catch e As OracleException
+        '        errorMessage = "Number: " & e.Number & vbCrLf & "Message: " & e.Message
+        '    Finally
+        '    End Try
 
-            Return errorMessage
+        '    Return errorMessage
 
-        End Function
+        'End Function
         '''' <summary>
         '''' orders_stage の生産計画済みのレコードと同じOrders 側のレコードを削除する
         '''' </summary>
@@ -1828,6 +1828,77 @@ Namespace OMS.Data
             Dim sb As New StringBuilder()
             Dim errors = ""
 
+            'sb.AppendLine("MERGE INTO PROD_PLAN target ")
+            'sb.AppendLine("USING ( ")
+            'sb.AppendLine("    SELECT DISTINCT  ")
+            'sb.AppendLine("        PROD_PLAN_ID ")
+            'sb.AppendLine("    FROM ")
+            'sb.AppendLine("        PROD_PLAN_STAGE ")
+            'sb.AppendLine("    WHERE ")
+            'sb.AppendLine("        STATUS = 'EXPORTED' ")
+            'sb.AppendLine("        AND ACTIVE_FLAG = 'Y' ")
+            'sb.AppendLine(") source ")
+            'sb.AppendLine("ON (target.PROD_PLAN_ID = source.PROD_PLAN_ID) ")
+            'sb.AppendLine("WHEN MATCHED THEN ")
+            'sb.AppendLine("UPDATE SET ")
+            'sb.AppendLine("    target.STATUS = 'EXPORTED', ")
+            'sb.AppendLine("    target.UPDATED_AT = :p_date, ")
+            'sb.AppendLine("    target.UPDATED_USER_ID = :p_user_id, ")
+            'sb.AppendLine("    target.UPDATED_PG_ID = 'OrderExport' ")
+
+            sb.AppendLine("MERGE INTO PROD_PLAN target ")
+            sb.AppendLine("USING ( ")
+            sb.AppendLine("    SELECT DISTINCT ")
+            sb.AppendLine("        PROD_PLAN_ID, ")
+            sb.AppendLine("        ACTIVE_FLAG ")
+            sb.AppendLine("    FROM ")
+            sb.AppendLine("        PROD_PLAN_STAGE ")
+            sb.AppendLine("    WHERE ")
+            sb.AppendLine("        (STATUS = 'EXPORTED' AND ACTIVE_FLAG = 'Y') ")
+            sb.AppendLine("        OR (STATUS = 'POST_PLAN_DUE_SET' AND ACTIVE_FLAG = 'N') ")
+            sb.AppendLine(") source ")
+            sb.AppendLine("ON (target.PROD_PLAN_ID = source.PROD_PLAN_ID) ")
+            sb.AppendLine("WHEN MATCHED THEN ")
+            sb.AppendLine("UPDATE SET ")
+            sb.AppendLine("    target.STATUS = 'EXPORTED', ")
+            sb.AppendLine("    target.ACTIVE_FLAG = source.ACTIVE_FLAG, ")
+            sb.AppendLine("    target.UPDATED_AT = :p_date, ")
+            sb.AppendLine("    target.UPDATED_USER_ID = :p_user_id, ")
+            sb.AppendLine("    target.UPDATED_PG_ID = 'OrderExport' ")
+
+            Try
+                'Using conn As New OracleConnection(_connectionString)
+                Using cmd As New OracleCommand(sb.ToString(), conn)
+                    cmd.Parameters.Add(":p_date", OracleDbType.Date).Value = updateDate
+                    cmd.Parameters.Add(":p_user_id", OracleDbType.Varchar2, 9).Value = userId
+                    'conn.Open()
+                    'Using tran As OracleTransaction = conn.BeginTransaction()
+                    Dim cnt = cmd.ExecuteNonQuery()
+                    'tran.Commit()
+                End Using
+                'conn.Close()
+                'End Using
+                'End Using
+
+            Catch ex As Exception
+                errors = ex.Message
+            End Try
+
+            Return errors
+
+        End Function
+        ''' <summary>
+        ''' ワークエラー/過去日エラー のファイル出力 status をExported に更新する
+        ''' </summary>
+        ''' <param name="conn"></param>
+        ''' <param name="tran"></param>
+        ''' <param name="updateDate"></param>
+        ''' <param name="userId"></param>
+        ''' <returns></returns>
+        Public Function ProductionPlanUpdateError(conn As OracleConnection, tran As OracleTransaction, updateDate As Date, userId As String) As String
+            Dim sb As New StringBuilder()
+            Dim errors = ""
+
             sb.AppendLine("MERGE INTO PROD_PLAN target ")
             sb.AppendLine("USING ( ")
             sb.AppendLine("    SELECT DISTINCT  ")
@@ -1835,8 +1906,8 @@ Namespace OMS.Data
             sb.AppendLine("    FROM ")
             sb.AppendLine("        PROD_PLAN_STAGE ")
             sb.AppendLine("    WHERE ")
-            sb.AppendLine("        STATUS = 'EXPORTED' ")
-            sb.AppendLine("        AND ACTIVE_FLAG = 'Y' ")
+            sb.AppendLine("        STATUS = 'POST_PLAN_DUE_SET' ")
+            sb.AppendLine("        AND ACTIVE_FLAG = 'N' ")
             sb.AppendLine(") source ")
             sb.AppendLine("ON (target.PROD_PLAN_ID = source.PROD_PLAN_ID) ")
             sb.AppendLine("WHEN MATCHED THEN ")
@@ -1867,6 +1938,7 @@ Namespace OMS.Data
             Return errors
 
         End Function
+
 #If False Then
         ''' <summary>
         ''' 受注ファイル出力ページ 受注 Update (Pharse-2)
