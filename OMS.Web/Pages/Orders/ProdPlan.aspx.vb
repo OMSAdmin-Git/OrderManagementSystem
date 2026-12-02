@@ -599,41 +599,41 @@ Namespace Pages.Orders
                                                         ' 分割条件 読み込み
                                                         Dim prodPlanRuleId = prodPlanRule.ProdPlanRuleId
                                                         Dim splitCase = splitp.GetSplitCaseRuleListSortByPriolity(conn, tran, prodPlanRuleId)
-                                                        ' Split case Flag 判断
-                                                        If (splitCaseFlag = "Y") Then
-                                                            ' 条件がない場合は prodPlanRule を使用する
-                                                            For Each sc In splitCase
-                                                                Dim judge = False
+                                                    ' Split case Flag 判断
+                                                    If (splitCaseFlag = "Y") Then
+                                                        ' 条件がない場合は prodPlanRule を使用する
+                                                        For Each sc In splitCase
+                                                            Dim judge = False
 
-                                                                Select Case sc.QtyConditionType
-                                                                    Case "GE"   ' 超え
-                                                                        If (qty > sc.Qty) Then
-                                                                            judge = True
-                                                                        End If
-                                                                    Case "GT"   ' 以上
-                                                                        If (qty > sc.Qty) Then
-                                                                            judge = True
-                                                                        End If
-                                                                    Case "LT"   ' 未満
-                                                                        If (qty < sc.Qty) Then
-                                                                            judge = True
-                                                                        End If
-                                                                    Case "LE"   ' 以下
-                                                                        If (qty < sc.Qty) Then
-                                                                            judge = True
-                                                                        End If
-                                                                End Select
-                                                                ' 分割条件 あり
-                                                                If (judge = True) Then
-                                                                    ' 分割条件が確定をする
-                                                                    splitMethodType = sc.SplitMethodType
-                                                                    Exit For
-                                                                End If
-                                                            Next
-                                                        End If
+                                                            Select Case sc.QtyConditionType
+                                                                Case "GE"   ' 以上
+                                                                    If (qty >= sc.Qty) Then
+                                                                        judge = True
+                                                                    End If
+                                                                Case "GT"   ' 超え
+                                                                    If (qty >= sc.Qty) Then
+                                                                        judge = True
+                                                                    End If
+                                                                Case "LT"   ' 未満
+                                                                    If (qty < sc.Qty) Then
+                                                                        judge = True
+                                                                    End If
+                                                                Case "LE"   ' 以下
+                                                                    If (qty <= sc.Qty) Then
+                                                                        judge = True
+                                                                    End If
+                                                            End Select
+                                                            ' 分割条件 あり
+                                                            If (judge = True) Then
+                                                                ' 分割条件が確定をする
+                                                                splitMethodType = sc.SplitMethodType
+                                                                Exit For
+                                                            End If
+                                                        Next
+                                                    End If
 
-                                                        ' 週まるめ 時 (開始が月をさかのぼることがある、SPLIT_START_TYPEとは両立できない)
-                                                        If (splitMethodType = 5) Then
+                                                    ' 週まるめ 時 (開始が月をさかのぼることがある、SPLIT_START_TYPEとは両立できない)
+                                                    If (splitMethodType = 5) Then
                                                             ' start / end が変わる可能性がある
                                                             Dim spDate = ordersStageRow.ShipScheduledDate
                                                             ' 週先頭の月曜日

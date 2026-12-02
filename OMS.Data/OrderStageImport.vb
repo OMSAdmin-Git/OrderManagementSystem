@@ -3952,7 +3952,7 @@ Namespace OMS.Data
                         ' Yamaha Data set
                         orderStageRow.CustomerSettingId = CustomerSettingId             ' /IMP_FILES_STAGE.CUSTOMER_SETTING_ID
                         orderStageRow.CustomerCode = customerCode                       ' /CUSTOMER_SETTING_MST.CUSTOMER_CODE
-                        orderStageRow.ShipTo = customerCode & customerCode              ' /'SECTD.FSECTCD + CUSTOMER_CODE
+                        orderStageRow.ShipTo = customerCode & "0001"                    ' /'SECTD.FSECTCD + CUSTOMER_CODE
                         orderStageRow.OrderDate = sysDate
                         orderStageRow.ItemNo = itemNo                                   ' (品目No) ASTI 品番
                         orderStageRow.DemandUnit = demandunit                           ' / ITEMM.FUNIT
@@ -4962,7 +4962,7 @@ Namespace OMS.Data
                     For Each row As DataRow In newRows
                         Dim astiRowDt As DataRow = astiN.NewRow()
                         astiRowDt("客先品目No") = row("部品番号")
-                        astiRowDt("コメント") = row("部品名称")
+                        astiRowDt("コメント") = "" 'row("部品名称")
                         astiRowDt("需要数") = row("需要数")
                         astiRowDt("希望納期") = row("日付")
                         astiRowDt("ASTI追加内示フラグ") = "N"
@@ -5027,7 +5027,7 @@ Namespace OMS.Data
                     For Each row As DataRow In newRows
                         Dim astiRowDt As DataRow = astiN.NewRow()
                         astiRowDt("客先品目No") = row("部品番号")
-                        astiRowDt("コメント") = row("部品名称")
+                        astiRowDt("コメント") = "" 'row("部品名称")
                         astiRowDt("希望納期") = row("納入指示日")
                         astiRowDt("需要数") = row("納入指示数")
                         astiRowDt("客先発注No") = row("オーダーＮｏ")

@@ -738,9 +738,8 @@ Namespace Pages.Orders
                                                                                             rowsForTemp2)
 
                                     ' 同じ内容を削除する
+                                    errcnt = errors.Distinct().Count()
                                     errors = errors.Distinct().ToList()
-
-
                                     'blnflg = True
 
                                 ElseIf mapResult Is Nothing Then
@@ -805,7 +804,7 @@ Namespace Pages.Orders
                                     End If
 
                                     If spprocesstype = 3 AndAlso folderType <> 4 Then
-                                        successs.Add($" 有効: {validCount} 件  削除：{deleteCount} 件")
+                                        successs.Add($" 有効: {validCount} 件  需要数0：{deleteCount} 件")
                                     End If
                                     'End If
 
