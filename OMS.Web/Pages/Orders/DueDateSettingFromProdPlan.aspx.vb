@@ -288,18 +288,24 @@ Namespace Pages.Orders
 
                                 Dim calType = "00001"
                                 Dim cal = New CalenderRepository(Utils.GetConnectionString())
+
                                 Dim ssd = shipScheduledDate.Value
-                                Dim shipDate = cal.AddWorkingDays(conn, tran, calType, shipScheduledDate.Value, assortLeadTime)
-                                ' 2026/11/17 元の 出荷日から計算ではなく 、リードタイム計算後の出荷日から計算するように変更
+                                Dim shipDate = cal.AddWorkingDays(conn, tran, calType, ssd, assortLeadTime)
                                 Dim dueDate = cal.AddWorkingDays(conn, tran, calType, shipDate, transferLeadTime)
-                                'Dim dueDate = cal.AddWorkingDays(conn, tran, calType, shipDateOrg.Value, transferLeadTime)
-                                ' リードタイム 0 の時
-                                If (assortLeadTime = 0) Then
-                                    shipDate = ssd
+                                ' ### DEBUG ###
+                                Dim dueDate2 = cal.AddWorkingDays(conn, tran, calType, ssd, transferLeadTime + assortLeadTime)
+                                If (dueDate <> dueDate2) Then
+                                    Dim err = "想定外エラー"
                                 End If
-                                If (transferLeadTime = 0) Then
-                                    dueDate = ssd
-                                End If
+
+                                ' 2026/12/03 廃止
+                                '' リードタイム 0 の時
+                                'If (assortLeadTime = 0) Then
+                                '    shipDate = ssd
+                                'End If
+                                'If (transferLeadTime = 0) Then
+                                '    dueDate = ssd
+                                'End If
 
                                 ' UPDATE(生産計画)
                                 Dim status = "POST_PLAN_DUE_SET"
