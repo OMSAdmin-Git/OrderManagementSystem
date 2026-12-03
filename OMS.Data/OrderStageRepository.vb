@@ -1316,7 +1316,7 @@ Namespace OMS.Data
         ''' <param name="conn"></param>
         ''' <param name="tran"></param>
         ''' <returns></returns>
-        Public Function GetOrderTypeCounts(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As (count1 As Integer, count2 As Integer, count3 As Integer)
+        Public Function GetOrderTypeCounts(conn As OracleConnection, tran As OracleTransaction, type As OrdersTable) As (count1 As Integer, count2 As Integer, count3 As Integer, count4 As Integer)
             '' 接続文字列（環境に合わせて変更してください）
             'Dim connString As String = "User Id=ユーザー名;Password=パスワード;Data Source=ホスト名:1521/サービス名;"
 
@@ -1325,13 +1325,15 @@ Namespace OMS.Data
             SELECT
                 COUNT(CASE WHEN order_type = 1 THEN 1 END) AS cnt_type1,
                 COUNT(CASE WHEN order_type = 2 THEN 1 END) AS cnt_type2,
-                COUNT(CASE WHEN order_type = 3 THEN 1 END) AS cnt_type3
+                COUNT(CASE WHEN order_type = 3 THEN 1 END) AS cnt_type3,
+                COUNT(CASE WHEN SELF_FCST_FLAG = 'Y' THEN 1 END) AS cnt_type4
             FROM
                 {GetTableName(type)} "
 
             Dim count1 As Integer = 0
             Dim count2 As Integer = 0
             Dim count3 As Integer = 0
+            Dim count4 As Integer = 0
 
             'Using conn As New OracleConnection(connString)
             Using cmd As New OracleCommand(sql, conn)
@@ -1344,11 +1346,12 @@ Namespace OMS.Data
                             count1 = Convert.ToInt32(reader("cnt_type1"))
                             count2 = Convert.ToInt32(reader("cnt_type2"))
                             count3 = Convert.ToInt32(reader("cnt_type3"))
+                            count4 = Convert.ToInt32(reader("cnt_type4"))
 
                             ' 結果の確認（例：コンソール出力）
-                            Console.WriteLine($"order_type 1: {count1} 件")
-                            Console.WriteLine($"order_type 2: {count2} 件")
-                            Console.WriteLine($"order_type 3: {count3} 件")
+                            'Console.WriteLine($"order_type 1: {count1} 件")
+                            'Console.WriteLine($"order_type 2: {count2} 件")
+                            'Console.WriteLine($"order_type 3: {count3} 件")
                         End If
                     End Using
 
@@ -1358,7 +1361,7 @@ Namespace OMS.Data
                 End Try
             End Using
             'End Using
-            Return (count1, count2, count3)
+            Return (count1, count2, count3, count4)
         End Function
         ''' <summary>
         ''' DataTable to class
@@ -3057,9 +3060,15 @@ Namespace OMS.Data
 
             End If
 
+            ' 2026/12/03 ASTI 追加内示を取り込んだ時に Prod_plan のCustomerSettingID(取引先コード/PC/工場担当者) 一致レコードのstatus をPOST_PLAN_DUE_SETに
+            If (YCount >= 1) Then
+                Dim repo = New OrderRepository(Utils.GetConnectionString())
+                repo.Update(tran, OrderRepository.OrdersTable.ProductPlan, kCustomerSettingId:=customerSettingId, kStatus:="EXPORTED", status:="POST_PLAN_DUE_SET")
+            End If
+
         End Sub
 
-        ''' <summary>
+        ''' <summary> 
         ''' 今回取込（impFileStageId）を起点に、同一取引先の過去の内示データをすべて洗い替え（無効化）する
         ''' Yamaha robotex 用
         ''' </summary>
@@ -3152,6 +3161,12 @@ Namespace OMS.Data
                 '全件(取引先内示とASTI追加内示)の削除処理
                 UpdateNaijiStatusReplacedYamahaRobotex(tran, impFileStageId, customerSettingId, updatedAt, updateUserId, updatepgId, selfFcstFlag, selfFcstDeleteFlag)
 
+            End If
+
+            ' 2026/12/03 ASTI 追加内示を取り込んだ時に Prod_plan のCustomerSettingID(取引先コード/PC/工場担当者) 一致レコードのstatus をPOST_PLAN_DUE_SETに
+            If (YCount >= 1) Then
+                Dim repo = New OrderRepository(Utils.GetConnectionString())
+                repo.Update(tran, OrderRepository.OrdersTable.ProductPlan, kCustomerSettingId:=customerSettingId, kStatus:="EXPORTED", status:="POST_PLAN_DUE_SET")
             End If
 
         End Sub

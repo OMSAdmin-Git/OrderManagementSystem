@@ -1054,8 +1054,15 @@ Namespace Pages.Orders
                     Dim additionalparam = ""
                     Dim oderTypeCount = reps.GetOrderTypeCounts(conn, tran, OrderRepository.OrdersTable.ProductPlan)
                     If (oderTypeCount.count1 <> 0) Then
-                        additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 "
-                        errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
+                        ' ASTI 追加内示
+                        If (oderTypeCount.count4 <> 0) Then
+                            'additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 AND SELF_FCST_FLAG = 'N' "
+                            'errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
+                            ' 通常の内示
+                        Else
+                            additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 "
+                            errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
+                        End If
                     End If
                     If (oderTypeCount.count2 <> 0) Then
                         errors.Add(repo.DeleteMatchingProdPlans(conn, tran, OrderRepository.OrdersTable.ProductPlan))

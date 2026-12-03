@@ -629,6 +629,106 @@ Namespace OMS.Data
         ''' <summary>
         ''' 一括 Update できる場合
         ''' </summary>
+        ''' <param name="tran"></param>
+        ''' <param name="type"></param>
+        ''' <param name="kOrderStageId"></param>
+        ''' <param name="kOrderId"></param>
+        ''' <param name="kCustomerSettingId"></param>
+        ''' <param name="kDemandQty"></param>
+        ''' <param name="kDemandStatus"></param>
+        ''' <param name="kImpRunId"></param>
+        ''' <param name="kStatus"></param>
+        ''' <param name="kActiveFlag"></param>
+        ''' <param name="kShipScheduledDate"></param>
+        ''' <param name="kUserId"></param>
+        ''' <param name="orderId"></param>
+        ''' <param name="customerSettingId"></param>
+        ''' <param name="demandQty"></param>
+        ''' <param name="status"></param>
+        ''' <param name="impFileStageId"></param>
+        ''' <param name="impFileId"></param>
+        ''' <param name="impRunId"></param>
+        ''' <param name="activeFlag"></param>
+        ''' <param name="shipScheduledDate"></param>
+        ''' <param name="orderNo"></param>
+        ''' <param name="shipPlanDate"></param>
+        ''' <param name="createdAt"></param>
+        ''' <param name="createdUserId"></param>
+        ''' <param name="createdPgId"></param>
+        ''' <param name="updatedAt"></param>
+        ''' <param name="updatedUserId"></param>
+        ''' <param name="updatedPgId"></param>
+        ''' <returns></returns>
+        Public Function Update(tran As OracleTransaction, type As OrdersTable,
+                                Optional ByVal kOrderStageId As Long? = Nothing,
+                                Optional ByVal kOrderId As Long? = Nothing,
+                                Optional ByVal kCustomerSettingId As Integer? = Nothing,
+                                Optional ByVal kDemandQty As Long? = Nothing,
+                                Optional ByVal kDemandStatus As String = Nothing,
+                                Optional ByVal kImpRunId As Long? = Nothing,
+                                Optional ByVal kStatus As String = Nothing,
+                                Optional ByVal kActiveFlag As String = Nothing,
+                                Optional ByVal kShipScheduledDate As Date? = Nothing,
+                                Optional ByVal kUserId As String = Nothing,
+                                Optional ByVal orderId As Long? = Nothing,
+                                Optional ByVal customerSettingId As Integer? = Nothing,
+                                Optional ByVal demandQty As Long? = Nothing,
+                                Optional ByVal status As String = Nothing,
+                                Optional ByVal impFileStageId As Long? = Nothing,
+                                Optional ByVal impFileId As Long? = Nothing,
+                                Optional ByVal impRunId As Long? = Nothing,
+                                Optional ByVal activeFlag As String = Nothing,
+                                Optional ByVal shipScheduledDate As Date? = Nothing,
+                                Optional ByVal orderNo As String = Nothing,
+                                Optional ByVal shipPlanDate As Date? = Nothing,
+                                Optional ByVal createdAt As Date? = Nothing,
+                                Optional ByVal createdUserId As String = Nothing,
+                                Optional ByVal createdPgId As String = Nothing,
+                                Optional ByVal updatedAt As Date? = Nothing,
+                                Optional ByVal updatedUserId As String = Nothing,
+                                Optional ByVal updatedPgId As String = Nothing
+                                ) As String
+
+            Dim errors As String = ""
+            Using conn As New OracleConnection(Utils.GetConnectionString())
+                conn.Open()
+                errors = Update(conn, tran, type,
+                            kOrderStageId,
+                            kOrderId,
+                            kCustomerSettingId,
+                            kDemandQty,
+                            kDemandStatus,
+                            kImpRunId,
+                            kStatus,
+                            kActiveFlag,
+                            kShipScheduledDate,
+                            kUserId,
+                            orderId,
+                            customerSettingId,
+                            demandQty,
+                            status,
+                            impFileStageId,
+                            impFileId,
+                            impRunId,
+                            activeFlag,
+                            shipScheduledDate,
+                            orderNo,
+                            shipPlanDate,
+                            createdAt,
+                            createdUserId,
+                            createdPgId,
+                            updatedAt,
+                            updatedUserId,
+                            updatedPgId)
+            End Using
+
+            Return errors
+
+        End Function
+
+        ''' <summary>
+        ''' 一括 Update できる場合
+        ''' </summary>
         ''' <param name="conn"></param>
         ''' <param name="tran"></param>
         ''' <param name="type"></param>
