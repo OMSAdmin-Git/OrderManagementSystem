@@ -1529,6 +1529,17 @@ Namespace Services
                     End If
                 End If
 
+                '' ### DEBUG 確認用
+                'Dim _oderStageRepo As New OrderStageRepository(Utils.GetConnectionString())
+                'Dim preCustomerItemNo As String = If(String.IsNullOrWhiteSpace(r.CustomerItemNo), "", r.CustomerItemNo)
+                'Dim preProductcode As String = If(String.IsNullOrWhiteSpace(r.ProductCode), "", r.ProductCode)
+                'Dim itemNo = ""
+                'Dim errMsg = ""
+                '_oderStageRepo.GetProductCode("5455", preCustomerItemNo, preProductcode, itemNo, errMsg)
+                'If (Not String.IsNullOrEmpty(itemNo)) Then
+
+                'End If
+
                 ' --- ② STRAMMICマスタチェック (品目No) ---
                 If String.IsNullOrWhiteSpace(r.ItemNo) Then
                     fatalErrors.Add(prefix & "品目No及び製品コードが取得できません。")

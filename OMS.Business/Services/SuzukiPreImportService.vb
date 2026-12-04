@@ -796,10 +796,11 @@ Namespace Services
 
                     Dim cols = SuzukiCsvParser.SplitCsvLine(line)
                     Dim custItemNo = SuzukiCsvParser.CleanCol(cols, colIdx)
-                    If Not String.IsNullOrEmpty(custItemNo) AndAlso unmatchedItems.Contains(custItemNo) Then
-                        Dim csvRowNumber = lineIdx + 1
-                        result.Add($"Row({csvRowNumber}): 品目No及び製品コードが取得できません。")
-                    End If
+                    ' 2026/12/04 コメントアウト: エラーリストに行番号を出力する
+                    'If Not String.IsNullOrEmpty(custItemNo) AndAlso unmatchedItems.Contains(custItemNo) Then
+                    '    Dim csvRowNumber = lineIdx + 1
+                    '    result.Add($"Row({csvRowNumber}): 品目No及び製品コードが取得できません。")
+                    'End If
                 Next
             End If
 

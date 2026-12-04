@@ -261,7 +261,11 @@ Namespace Pages.Orders
                 Next
             End If
             '---------------------------------------------------------------
-
+            ' 2026/12/04 スコープ移動
+            Dim customerCode As Integer
+            '取込ファイル保持用
+            Dim TorikomiFile As String
+            Dim suzukiSuccess As Boolean = False
 
             If errors.Count = 0 Then
 
@@ -314,15 +318,11 @@ Namespace Pages.Orders
 
                 Dim tran As OracleTransaction = Nothing
 
-                Dim customerCode As Integer
                 Dim strWorkFile As String
 
-                '取込ファイル保持用
-                Dim TorikomiFile As String
                 'エラー情報表示用
                 Dim ErrCustomerCode As Integer
                 Dim ErrTorikomiFile As String
-
 
                 Using conn As New OracleConnection(connStr)
                     conn.Open()
@@ -621,7 +621,7 @@ Namespace Pages.Orders
                                     If isSuzukiEdi Then
                                         ' スズキ4桁EDIデータ: スズキ専用ステージングテーブルから読込
                                         Dim suzukiService As New OMS.Business.Services.SuzukiDataImportService(Utils.GetConnectionString())
-                                        Dim suzukiSuccess As Boolean = suzukiService.ExecuteStageImportToOrdersStage(
+                                        suzukiSuccess = suzukiService.ExecuteStageImportToOrdersStage(
                                             tran.Connection,
                                             tran,
                                             customerSettingId,
@@ -998,6 +998,10 @@ Namespace Pages.Orders
                     lblImportError.Text = addText
                 Else
                     lblImportError.Text = alreadyText & "<br/>" & addText
+                End If
+                ' Suzuki のエラーの場合メッセージ fotter が表示されないため
+                If (Not suzukiSuccess) Then
+                    nodata.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　対象データが1件も無いため破棄してください。")
                 End If
             End If
 
