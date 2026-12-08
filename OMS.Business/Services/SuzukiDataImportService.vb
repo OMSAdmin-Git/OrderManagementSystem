@@ -1504,14 +1504,15 @@ Namespace Services
                         prefix = $" 取引先コード：5455　取込ファイル：[{fName} ]　[品目No: {itemPart}{orderPart}]："
                     Else
                         prefix = $" 取引先コード：5455　取込ファイル：[{fName} ]　Row {idx + 1}："
-                        sufix = r.CustomerItemNo
                     End If
                 End If
-
+                If (Not String.IsNullOrEmpty(r.CustomerItemNo)) Then
+                    sufix = $": {r.CustomerItemNo}"
+                End If
                 ' --- ① 必須チェック ---
                 ' 希望納期
                 If Not r.DueDate.HasValue Then
-                    fatalErrors.Add(prefix & "希望納期が空です。")
+                    fatalErrors.Add(prefix & "希望納期が空です。" & sufix)
                 End If
 
                 ' 客先品目No / 製品コード (どちらもNULLの場合エラー)

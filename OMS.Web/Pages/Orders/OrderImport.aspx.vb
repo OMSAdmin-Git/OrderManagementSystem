@@ -750,9 +750,6 @@ Namespace Pages.Orders
 
                                 End If
 
-
-
-
                                 'ハンドフラグの状態を取得
                                 Dim blnHandFlag As Boolean = False
                                 If chkHandFlag.Checked = True Then
@@ -760,7 +757,6 @@ Namespace Pages.Orders
                                 Else
                                     blnHandFlag = False
                                 End If
-
 #If ProfitCenterFilter Then
                                 '
                                 ' 対象以外の レコード削除
@@ -1001,7 +997,13 @@ Namespace Pages.Orders
                 End If
                 ' Suzuki のエラーの場合メッセージ fotter が表示されないため
                 If (Not suzukiSuccess) Then
-                    nodata.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　対象データが1件も無いため破棄してください。")
+                    Dim keyText = "対象データが1件も無いため破棄してください。"
+                    Dim fileText = ""
+                    Dim exists As Boolean = nodata.Any(Function(s) s IsNot Nothing AndAlso s.Contains(keyText))
+                    If (Not String.IsNullOrEmpty(TorikomiFile)) Then
+                        fileText = $"取込ファイル：[{TorikomiFile} ]"
+                    End If
+                    nodata.Add($" 取引先コード：{customerCode}　{fileText}　{keyText}")
                 End If
             End If
 
