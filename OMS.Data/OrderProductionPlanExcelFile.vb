@@ -560,13 +560,13 @@ Namespace OMS.Data
                             objSheet1.Cell(row.index, 12).Value = row.item.ShipTo                       '出荷先
                         End If
                         If (row.item.OrderDate.HasValue) Then
-                            objSheet1.Cell(row.index, 13).Value = row.item.OrderDate                    '受注日 Date
+                            objSheet1.Cell(row.index, 13).Value = row.item.OrderDate.Value.Date         '受注日 Date
                         End If
                         If (row.item.DueDate.HasValue) Then
-                            objSheet1.Cell(row.index, 14).Value = row.item.DueDate                      '希望納期 Date
+                            objSheet1.Cell(row.index, 14).Value = row.item.DueDate.Value.Date           '希望納期 Date
                         End If
                         If (row.item.ShipScheduledDate.HasValue) Then
-                            objSheet1.Cell(row.index, 15).Value = row.item.ShipScheduledDate            '出荷予定日 Date
+                            objSheet1.Cell(row.index, 15).Value = row.item.ShipScheduledDate.Value.Date '出荷予定日 Date
                         End If
                         If (row.item.CustomerItemNo IsNot Nothing) Then
                             objSheet1.Cell(row.index, 16).Value = row.item.CustomerItemNo               '客先品目No
