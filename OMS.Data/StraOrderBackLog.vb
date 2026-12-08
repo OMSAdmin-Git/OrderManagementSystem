@@ -67,9 +67,12 @@ Namespace OMS.Data
             sb.AppendLine("    ODR.STRA_ORDER_QTY = ASO.FCUSREQQTY, ")
             sb.AppendLine("    ODR.STRA_SHIP_QTY = ASO.FSHPQTY, ")
             sb.AppendLine("    ODR.STRA_ORDER_BACKLOG = ASO.FODRREMQTY, ")
-            sb.AppendLine($"    ODR.UPDATED_AT = '{ud}', ")
-            sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}', ")
-            sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
+            sb.AppendLine("    ODR.UPDATED_AT = :p_ud, ")
+            sb.AppendLine("    ODR.UPDATED_USER_ID = :p_uid, ")
+            sb.AppendLine("    ODR.UPDATED_PG_ID = :p_pid ")
+            'sb.AppendLine($"    ODR.UPDATED_AT = '{ud}', ")
+            'sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}', ")
+            'sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
 #Else
             ' DEBUG 用 (更新なし)
             sb.AppendLine("SELECT  ")
@@ -114,6 +117,10 @@ Namespace OMS.Data
             Try
                 Using conn As New OracleConnection(_connectionString)
                     Using cmd As New OracleCommand(sb.ToString(), conn)
+                        cmd.BindByName = True                                           ' 名前でバインドする設定（必須）
+                        cmd.Parameters.Add(":p_ud", OracleDbType.Date).Value = ud       ' ※TIMESTAMP型なら OracleDbType.TimeStamp
+                        cmd.Parameters.Add(":p_uid", OracleDbType.Varchar2).Value = uid
+                        cmd.Parameters.Add(":p_pid", OracleDbType.Varchar2).Value = pid
                         conn.Open()
                         Using tran As OracleTransaction = conn.BeginTransaction()
                             Dim cnt = cmd.ExecuteNonQuery()
@@ -143,9 +150,13 @@ Namespace OMS.Data
             sb.AppendLine("UPDATE ORDERS ODR ")
             sb.AppendLine("SET ODR.STRA_ORDER_BACKLOG = 0, ")
             sb.AppendLine("    ODR.STATUS = 'SHIPPED', ")
-            sb.AppendLine($"    ODR.UPDATED_AT = '{ud}' , ")
-            sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}' , ")
-            sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
+
+            sb.AppendLine("    ODR.UPDATED_AT = :p_ud, ")
+            sb.AppendLine("    ODR.UPDATED_USER_ID = :p_uid, ")
+            sb.AppendLine("    ODR.UPDATED_PG_ID = :p_pid ")
+            'sb.AppendLine($"    ODR.UPDATED_AT = '{ud}' , ")
+            'sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}' , ")
+            'sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
             sb.AppendLine("WHERE ODR.ACTIVE_FLAG = 'Y' ")
             sb.AppendLine("AND  ODR.ORDER_TYPE = 3 ")
             sb.AppendLine("AND  ODR.STATUS = 'EXPORTED' ")
@@ -196,6 +207,10 @@ Namespace OMS.Data
             Try
                 Using conn As New OracleConnection(_connectionString)
                     Using cmd As New OracleCommand(sb.ToString(), conn)
+                        cmd.BindByName = True
+                        cmd.Parameters.Add(":p_ud", OracleDbType.Date).Value = ud ' ※TIMESTAMP型なら OracleDbType.TimeStamp
+                        cmd.Parameters.Add(":p_uid", OracleDbType.Varchar2).Value = uid
+                        cmd.Parameters.Add(":p_pid", OracleDbType.Varchar2).Value = pid
                         conn.Open()
                         Using tran As OracleTransaction = conn.BeginTransaction()
                             Dim cnt = cmd.ExecuteNonQuery()

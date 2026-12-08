@@ -94,6 +94,7 @@ Namespace OMS.Data
                                                 Return x.sd.Qty
                                             End If
                                         End Function) _
+                                .ThenBy(Function(x) x.sd.Qty) _
                                 .Select(Function(x) x.sd) _
                                 .ToList()
             Return splitCaseRuleList

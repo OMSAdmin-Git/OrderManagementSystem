@@ -443,162 +443,162 @@ Namespace Pages.Orders
                                     Key .UniqueKey = If(isGroup, Nothing, x)}).ToList()
 
                             Dim cal = New CalenderRepository(Utils.GetConnectionString())
-                                ' ### DEBUG ###
-                                'Dim bdt As Date = #4/10/2027#
-                                'Dim lDay = -3
-                                'Dim shipScaduleDate2 = cal.AddWorkingDays(conn, tran, "00001", bdt, lDay)
-                                ' ### DEBUG ###
+                            ' ### DEBUG ###
+                            'Dim bdt As Date = #4/10/2027#
+                            'Dim lDay = -3
+                            'Dim shipScaduleDate2 = cal.AddWorkingDays(conn, tran, "00001", bdt, lDay)
+                            ' ### DEBUG ###
 
-                                ' 当月 顧客単位の OrderStage リスト 
-                                Dim ordersStageRows = New List(Of OrdersStageRow)
-                                ' グループ分け　Loop
-                                'For Each og In orderRowsGroup 
-                                For Each og In ordersStageRowsGroup
-                                    ordersStageRows.Clear()
-                                    ' グループ内 order record リスト作成 (yyyymm でグループ分けされたものを取得)
-                                    For Each ri In og.ToList()
-                                        ordersStageRows.Add(ri)
-                                    Next
-                                    ' 更新しない項目については、出荷予定日の昇順で最初のレコードの情報を反映させる。
-                                    Dim ordersStageRow = ordersStageRows.ToList().OrderBy(Function(x) x.ShipScheduledDate).FirstOrDefault()
-                                    'prodPlanRule = Nothing
-                                    If (prodPlanRule IsNot Nothing) Then
-                                        Dim splitCaseFlag = prodPlanRule.SplitCaseFlag
-                                        'Dim prodPlanRuleId = prodPlanRule.ProdPlanRuleId
-                                        ' SPLIT_CASE_FLAG 分割パターンを使用するとき
-                                        If (splitCaseFlag = "Y") Then
-                                            'Dim splitCase = splitp.GetSplitCaseRuleListSortByPriolity(prodPlanRuleId)
-                                            'If (splitCase IsNot Nothing) Then
-                                            'Else
-                                            'End If
+                            ' 当月 顧客単位の OrderStage リスト 
+                            Dim ordersStageRows = New List(Of OrdersStageRow)
+                            ' グループ分け　Loop
+                            'For Each og In orderRowsGroup 
+                            For Each og In ordersStageRowsGroup
+                                ordersStageRows.Clear()
+                                ' グループ内 order record リスト作成 (yyyymm でグループ分けされたものを取得)
+                                For Each ri In og.ToList()
+                                    ordersStageRows.Add(ri)
+                                Next
+                                ' 更新しない項目については、出荷予定日の昇順で最初のレコードの情報を反映させる。
+                                Dim ordersStageRow = ordersStageRows.ToList().OrderBy(Function(x) x.ShipScheduledDate).FirstOrDefault()
+                                'prodPlanRule = Nothing
+                                If (prodPlanRule IsNot Nothing) Then
+                                    Dim splitCaseFlag = prodPlanRule.SplitCaseFlag
+                                    'Dim prodPlanRuleId = prodPlanRule.ProdPlanRuleId
+                                    ' SPLIT_CASE_FLAG 分割パターンを使用するとき
+                                    If (splitCaseFlag = "Y") Then
+                                        'Dim splitCase = splitp.GetSplitCaseRuleListSortByPriolity(prodPlanRuleId)
+                                        'If (splitCase IsNot Nothing) Then
+                                        'Else
+                                        'End If
+                                    End If
+                                    ' 分割フラグ確認 (SPLIT_FLAG)
+                                    Dim splitFlag = prodPlanRule.SplitFlag
+                                    Dim orderType = ordersStageRow.OrderType
+                                    Dim proratedType = ordersStageRow.ProratedType
+                                    Dim splitMethodType = prodPlanRule.SplitMethodType
+                                    ' 内示の場合は 削除対象とする フラグをセットする
+                                    If (orderType = 1) Then
+                                        If (Not EraceCustomerSettingIdList.Contains(customerSettingId)) Then
+                                            EraceCustomerSettingIdList.Add(customerSettingId)
                                         End If
-                                        ' 分割フラグ確認 (SPLIT_FLAG)
-                                        Dim splitFlag = prodPlanRule.SplitFlag
-                                        Dim orderType = ordersStageRow.OrderType
-                                        Dim proratedType = ordersStageRow.ProratedType
-                                        Dim splitMethodType = prodPlanRule.SplitMethodType
-                                        ' 内示の場合は 削除対象とする フラグをセットする
-                                        If (orderType = 1) Then
-                                            If (Not EraceCustomerSettingIdList.Contains(customerSettingId)) Then
-                                                EraceCustomerSettingIdList.Add(customerSettingId)
-                                            End If
-                                        End If
+                                    End If
 
-                                        '' ++++++++++++++++++++++ DEBUG
-                                        'splitFlag = "Y"
-                                        'orderType = 1
-                                        'proratedType = 2
-                                        '' ++++++++++++++++++++++ DEBUG
-                                        If (splitFlag = "Y") Then   ' 分割指定なし そのまま抜ける
+                                    '' ++++++++++++++++++++++ DEBUG
+                                    'splitFlag = "Y"
+                                    'orderType = 1
+                                    'proratedType = 2
+                                    '' ++++++++++++++++++++++ DEBUG
+                                    If (splitFlag = "Y") Then   ' 分割指定なし そのまま抜ける
 
-                                            ' Demand_qty 0 の時出力 (Stramic 削除用)
-                                            'If (splitFlag = "Y") Or (ordersStageRow.SelfFcstFlag = "Y" And ordersStageRow.SelfFcstDeleteFlag = "Y") Then
+                                        ' Demand_qty 0 の時出力 (Stramic 削除用)
+                                        'If (splitFlag = "Y") Or (ordersStageRow.SelfFcstFlag = "Y" And ordersStageRow.SelfFcstDeleteFlag = "Y") Then
 
-                                            ' 2026/03/09 仕様変更分 ----
-                                            ' 内示指定の時 かつ 日割り指定以外
-                                            If (orderType = 1 And proratedType = 2) Then
-                                                ' 2026/03/09 仕様変更分 ------
-                                                If (proratedType = 2) Then
-                                                    ' 分割方法 0:集計しない 6:ハンド 以外 2026/11/9 除外処理をこの場所に移動
-                                                    If (Not (splitMethodType = 0 Or splitMethodType = 6)) Then
+                                        ' 2026/03/09 仕様変更分 ----
+                                        ' 内示指定の時 かつ 日割り指定以外
+                                        If (orderType = 1 And proratedType = 2) Then
+                                            ' 2026/03/09 仕様変更分 ------
+                                            If (proratedType = 2) Then
+                                                ' 分割方法 0:集計しない 6:ハンド 以外 2026/11/9 除外処理をこの場所に移動
+                                                If (Not (splitMethodType = 0 Or splitMethodType = 6)) Then
 
-                                                        ' 任意分割を使用する場合 ※この段階では注文数がわからないため何もしない
-                                                        'Dim splitCaseFlag = prodPlanRule.SplitCaseFlag
-                                                        If (splitCaseFlag = "Y") Then
-                                                        End If
+                                                    ' 任意分割を使用する場合 ※この段階では注文数がわからないため何もしない
+                                                    'Dim splitCaseFlag = prodPlanRule.SplitCaseFlag
+                                                    If (splitCaseFlag = "Y") Then
+                                                    End If
 
-                                                        '●	生産計画の適用
-                                                        '１.CALEM（カレンダーファイル）から対象月の稼働日でレコードを作成する。	
-                                                        Dim startDate As Date
-                                                        Dim endDate As Date
+                                                    '●	生産計画の適用
+                                                    '１.CALEM（カレンダーファイル）から対象月の稼働日でレコードを作成する。	
+                                                    Dim startDate As Date
+                                                    Dim endDate As Date
 
-                                                        ' 日割り期間 を計算
-                                                        Dim splitStartType = prodPlanRule.SplitStartType
-                                                        Dim shipScheduledDate = ordersStageRow.ShipScheduledDate
+                                                    ' 日割り期間 を計算
+                                                    Dim splitStartType = prodPlanRule.SplitStartType
+                                                    Dim shipScheduledDate = ordersStageRow.ShipScheduledDate
 
-                                                        '' ++++++++++++++++++++++ DEBUG
-                                                        '' DEBUG Data
-                                                        '' customerCode: 7752
-                                                        '' profitCenter: P1
-                                                        '' ItemNo : MDSNSS0161MZ
-                                                        '' ShipTo: 71587158
-                                                        '' shipStockLocation: M999
-                                                        '' 希望納期: 2026/6/1
-                                                        '' 需要数:150
-                                                        '' 品揃LT: 1
-                                                        '' 搬送LT: 0
-                                                        '' 納期設定後 出荷予定日: 2026/8/27
+                                                    '' ++++++++++++++++++++++ DEBUG
+                                                    '' DEBUG Data
+                                                    '' customerCode: 7752
+                                                    '' profitCenter: P1
+                                                    '' ItemNo : MDSNSS0161MZ
+                                                    '' ShipTo: 71587158
+                                                    '' shipStockLocation: M999
+                                                    '' 希望納期: 2026/6/1
+                                                    '' 需要数:150
+                                                    '' 品揃LT: 1
+                                                    '' 搬送LT: 0
+                                                    '' 納期設定後 出荷予定日: 2026/8/27
 
-                                                        'splitMethodType = 1 '1(日割り) 2(4分割) 3(3分割) 4(2分割) 5(週まるめ) 6(分割なし)    
-                                                        'splitStartType = 1  '1(月初) 2(前月第4週) 3(納期の4週前)
-                                                        'shipScheduledDate = New Date(2026, 6, 1)
+                                                    'splitMethodType = 1 '1(日割り) 2(4分割) 3(3分割) 4(2分割) 5(週まるめ) 6(分割なし)    
+                                                    'splitStartType = 1  '1(月初) 2(前月第4週) 3(納期の4週前)
+                                                    'shipScheduledDate = New Date(2026, 6, 1)
 
-                                                        ''Dim shproutm = New ShproutmRepository(Utils.GetConnectionString())
-                                                        ''FUSRDEC1 ((A)品揃リードタイム)
-                                                        ''Dim assortLeadTime = shproutm.GetAssortmentLeadTime(customerCode, profitCenter, "MDSNSS0161MZ")
-                                                        ''FTRANLT(輸送L/T)
-                                                        ''Dim transferLeadTime = shproutm.GetTransferLeadTime("71587158", "M999")
-                                                        '' ++++++++++++++++++++++ DEBUG
+                                                    ''Dim shproutm = New ShproutmRepository(Utils.GetConnectionString())
+                                                    ''FUSRDEC1 ((A)品揃リードタイム)
+                                                    ''Dim assortLeadTime = shproutm.GetAssortmentLeadTime(customerCode, profitCenter, "MDSNSS0161MZ")
+                                                    ''FTRANLT(輸送L/T)
+                                                    ''Dim transferLeadTime = shproutm.GetTransferLeadTime("71587158", "M999")
+                                                    '' ++++++++++++++++++++++ DEBUG
 
-                                                        'SPLIT_START_TYPE（分割開始区分）出荷予定日 期間を決定
-                                                        ' 指定期間の カレンダーを取得(仕様書では カレンダーは もっと上で取得することになっているが 期間が判明するここで取得する)
-                                                        Dim calm As CalenderRepository = New CalenderRepository(Utils.GetConnectionString())
+                                                    'SPLIT_START_TYPE（分割開始区分）出荷予定日 期間を決定
+                                                    ' 指定期間の カレンダーを取得(仕様書では カレンダーは もっと上で取得することになっているが 期間が判明するここで取得する)
+                                                    Dim calm As CalenderRepository = New CalenderRepository(Utils.GetConnectionString())
 
-                                                        'Dim bdt As Date = #4/10/2027#
-                                                        'Dim lDay = -3
-                                                        'Dim shipScaduleDate2 = cal.AddWorkingDays(conn, tran, "00001", bdt, lDay)
+                                                    'Dim bdt As Date = #4/10/2027#
+                                                    'Dim lDay = -3
+                                                    'Dim shipScaduleDate2 = cal.AddWorkingDays(conn, tran, "00001", bdt, lDay)
 
-                                                        Select Case (splitStartType)
-                                                            Case 1
-                                                                '   1(月初)        ：  月初～月末                         （例：2026年3月が対象の場合、3/1～3/31）
-                                                                startDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), 1)
-                                                                endDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), DateTime.DaysInMonth(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate)))
-                                                            Case 2
-                                                                '   2(前月第4週)    ：  前月第4週～当月第3週              （例：2026年3月が対象の場合、2/23～3/20）→ 2/23 ～ 3/21
-                                                                startDate = Get4WeekOfLastMonth(shipScheduledDate)
-                                                                endDate = Get3WeekOfThisMonth(shipScheduledDate)
-                                                            Case 3
-                                                                '   3(納期の4週前)  ：  出荷予定日4週前～出荷予定日1週前  （例：出荷予定日が2026/3/13の場合、2/13～3/6）→ 2/12 ～ 3/14
-                                                                startDate = Get4WeeksBefore(shipScheduledDate)
-                                                                endDate = startDate.AddDays(28 - 1)
-                                                                ' 2026/11/19
-                                                                'case 4
-                                                                '	" 3営業日前 2026/11/18追加
-                                                                '    startDate = Get3DaysBefore(shipScheduledDate)
-                                                                '    endDate = startDate.AddDays(28 - 1)
+                                                    Select Case (splitStartType)
+                                                        Case 1
+                                                            '   1(月初)        ：  月初～月末                         （例：2026年3月が対象の場合、3/1～3/31）
+                                                            startDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), 1)
+                                                            endDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), DateTime.DaysInMonth(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate)))
+                                                        Case 2
+                                                            '   2(前月第4週)    ：  前月第4週～当月第3週              （例：2026年3月が対象の場合、2/23～3/20）→ 2/23 ～ 3/21
+                                                            startDate = Get4WeekOfLastMonth(shipScheduledDate)
+                                                            endDate = Get3WeekOfThisMonth(shipScheduledDate)
+                                                        Case 3
+                                                            '   3(納期の4週前)  ：  出荷予定日4週前～出荷予定日1週前  （例：出荷予定日が2026/3/13の場合、2/13～3/6）→ 2/12 ～ 3/14
+                                                            startDate = Get4WeeksBefore(shipScheduledDate)
+                                                            endDate = startDate.AddDays(28 - 1)
+                                                            ' 2026/11/19
+                                                            'case 4
+                                                            '	" 3営業日前 2026/11/18追加
+                                                            '    startDate = Get3DaysBefore(shipScheduledDate)
+                                                            '    endDate = startDate.AddDays(28 - 1)
 
-                                                        End Select
-                                                        'Order_Stage テーブルに 対象月の稼働日でレコードを作成
-                                                        Dim ordersStage = New List(Of OrdersStageRow)()
-                                                        Dim baseOrder = New OrdersStageRow(ordersStageRow)
-                                                        Dim calender = calm.GetCalenderList(conn, tran, "00001", startDate, endDate)
-                                                        If (calender.Count < 20) Then
-                                                            endDate.AddDays(7)
-                                                        End If
-                                                        ' 需要数 集計数
-                                                        Dim qty = ordersStageRows.Sum(Function(x) x.DemandQty)
-                                                        ' 端数の行先 1: 先頭 2: 最後尾
-                                                        Dim carryToType = prodPlanRule.CarryToType
-                                                        ' 丸め単位
-                                                        Dim unit = prodPlanRule.SplitRoudingUnit
-                                                        ' 分割比
-                                                        Dim splitRationType = prodPlanRule.SplitRationType
-                                                        ' 1、2 以外は 1に固定
-                                                        splitRationType = If(splitRationType <> 1 And splitRationType <> 2, 1, splitRationType)
+                                                    End Select
+                                                    'Order_Stage テーブルに 対象月の稼働日でレコードを作成
+                                                    Dim ordersStage = New List(Of OrdersStageRow)()
+                                                    Dim baseOrder = New OrdersStageRow(ordersStageRow)
+                                                    Dim calender = calm.GetCalenderList(conn, tran, "00001", startDate, endDate)
+                                                    If (calender.Count < 20) Then
+                                                        endDate.AddDays(7)
+                                                    End If
+                                                    ' 需要数 集計数
+                                                    Dim qty = ordersStageRows.Sum(Function(x) x.DemandQty)
+                                                    ' 端数の行先 1: 先頭 2: 最後尾
+                                                    Dim carryToType = prodPlanRule.CarryToType
+                                                    ' 丸め単位
+                                                    Dim unit = prodPlanRule.SplitRoudingUnit
+                                                    ' 分割比
+                                                    Dim splitRationType = prodPlanRule.SplitRationType
+                                                    ' 1、2 以外は 1に固定
+                                                    splitRationType = If(splitRationType <> 1 And splitRationType <> 2, 1, splitRationType)
 
-                                                        ' 丸め 1以下の場合 強制的に 1
-                                                        If (unit < 1 Or unit Is Nothing) Then
-                                                            unit = 1
-                                                        End If
+                                                    ' 丸め 1以下の場合 強制的に 1
+                                                    If (unit < 1 Or unit Is Nothing) Then
+                                                        unit = 1
+                                                    End If
 
-                                                        '' ++++++++++++++++++++++ DEBUG
-                                                        'splitRationType = 1 ' 1:1 2:1
-                                                        'unit = 1            ' 丸め数
-                                                        '' ++++++++++++++++++++++ DEBUG
+                                                    '' ++++++++++++++++++++++ DEBUG
+                                                    'splitRationType = 1 ' 1:1 2:1
+                                                    'unit = 1            ' 丸め数
+                                                    '' ++++++++++++++++++++++ DEBUG
 
-                                                        ' 分割条件 読み込み
-                                                        Dim prodPlanRuleId = prodPlanRule.ProdPlanRuleId
-                                                        Dim splitCase = splitp.GetSplitCaseRuleListSortByPriolity(conn, tran, prodPlanRuleId)
+                                                    ' 分割条件 読み込み
+                                                    Dim prodPlanRuleId = prodPlanRule.ProdPlanRuleId
+                                                    Dim splitCase = splitp.GetSplitCaseRuleListSortByPriolity(conn, tran, prodPlanRuleId)
                                                     ' Split case Flag 判断
                                                     If (splitCaseFlag = "Y") Then
                                                         ' 条件がない場合は prodPlanRule を使用する
@@ -606,11 +606,11 @@ Namespace Pages.Orders
                                                             Dim judge = False
 
                                                             Select Case sc.QtyConditionType
-                                                                Case "GE"   ' 以上
-                                                                    If (qty >= sc.Qty) Then
+                                                                Case "GT"   ' 超え
+                                                                    If (qty > sc.Qty) Then
                                                                         judge = True
                                                                     End If
-                                                                Case "GT"   ' 超え
+                                                                Case "GE"   ' 以上
                                                                     If (qty >= sc.Qty) Then
                                                                         judge = True
                                                                     End If
@@ -634,24 +634,25 @@ Namespace Pages.Orders
 
                                                     ' 週まるめ 時 (開始が月をさかのぼることがある、SPLIT_START_TYPEとは両立できない)
                                                     If (splitMethodType = 5) Then
-                                                            ' start / end が変わる可能性がある
-                                                            Dim spDate = ordersStageRow.ShipScheduledDate
-                                                            ' 週先頭の月曜日
-                                                            startDate = GetDateMonday(spDate)
-                                                            endDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), DateTime.DaysInMonth(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate)))
-                                                        End If
+                                                        ' start / end が変わる可能性がある
+                                                        Dim spDate = ordersStageRow.ShipScheduledDate
+                                                        ' 週先頭の月曜日
+                                                        startDate = GetDateMonday(spDate)
+                                                        endDate = DateSerial(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate), DateTime.DaysInMonth(DateAndTime.Year(shipScheduledDate), DateAndTime.Month(shipScheduledDate)))
+                                                    End If
 
-                                                        ' 対象 ProdPlanStage のDemandQtyをクリアして 削除対象とする
-                                                        ' 2026/3/31 追加 DemandQty クリア
+                                                    ' 対象 ProdPlanStage のDemandQtyをクリアして 削除対象とする
+                                                    ' 2026/3/31 追加 DemandQty クリア
+                                                    If (Not (splitMethodType = 0 Or splitMethodType = 6)) Then
                                                         For Each tg In ordersStageRows
                                                             reps.Update(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, kOrderId:=tg.OrderId, demandQty:=0)
                                                         Next
-
-                                                        ' 指定期間の カレンダーを取得(仕様書では カレンダーは もっと上で取得することになっているが 期間が判明するここで取得する)
-                                                        'Dim calm As CalenderRepository = New CalenderRepository(Utils.GetConnectionString())
-                                                        'Dim calender = calm.GetCalenderList(conn, tran, "00001", startDate, endDate)
-                                                        ' 営業日リスト
-                                                        Dim businessDayList As List(Of CalenderRow) = calender.Where(Function(x) x.HolidayFlag = "W").ToList()
+                                                    End If
+                                                    ' 指定期間の カレンダーを取得(仕様書では カレンダーは もっと上で取得することになっているが 期間が判明するここで取得する)
+                                                    'Dim calm As CalenderRepository = New CalenderRepository(Utils.GetConnectionString())
+                                                    'Dim calender = calm.GetCalenderList(conn, tran, "00001", startDate, endDate)
+                                                    ' 営業日リスト
+                                                    Dim businessDayList As List(Of CalenderRow) = calender.Where(Function(x) x.HolidayFlag = "W").ToList()
                                                         ' 営業日日数
                                                         Dim businessDay = businessDayList.Count
 
@@ -706,7 +707,7 @@ Namespace Pages.Orders
                                                             ' 分割方法確認 (SPLIT_METHOD_TYPE)
                                                             Select Case (splitMethodType)
                                                             ' 何もしない
-                                                                Case 0, 6
+                                                            Case 0, 6
                                                             ' 元の DemandQty を戻す
                                                             'For Each osr In ordersStageRows
                                                             '    If (splitStartType = 3) Then
@@ -728,7 +729,7 @@ Namespace Pages.Orders
                                                             '    End If
                                                             'Next
                                                             '日割り
-                                                                Case 1
+                                                            Case 1
                                                                     Dim ans = GetRoundCalc(qty, businessDay, unit, splitRationType, splitMethodType)
                                                                     Dim roundup = ans.roundedUp     ' 注文/day
                                                                     Dim days = ans.days             ' 期間
@@ -958,15 +959,15 @@ Namespace Pages.Orders
                                                             'Prod_Plan_Stage 更新
                                                             'kOrderStageId:=tg.StageId, 追加したレコード検索できないので除く
                                                             errors.Add(reps.Update(conn, tran, OrderStageRepository.OrdersTable.ProductPlan,
-                                                                            kOrderStageId:=tg.StageId,
-                                                                            kOrderId:=tg.OrderId,
-                                                                            kShipScheduledDate:=tg.ShipScheduledDate,
-                                                                            demandQty:=tg.DemandQty,
-                                                                            orderNo:=tg.OrderNo,
-                                                                            shipPlanDate:=tg.ShipScheduledDate,
-                                                                            updatedAt:=tg.UpdatedAt,
-                                                                            updatedUserId:=tg.UpdatedUserId,
-                                                                            updatedPgId:=tg.UpdatedPgId))
+                                                                        kOrderStageId:=tg.StageId,
+                                                                        kOrderId:=tg.OrderId,
+                                                                        kShipScheduledDate:=tg.ShipScheduledDate,
+                                                                        demandQty:=tg.DemandQty,
+                                                                        orderNo:=tg.OrderNo,
+                                                                        shipPlanDate:=tg.ShipScheduledDate,
+                                                                        updatedAt:=tg.UpdatedAt,
+                                                                        updatedUserId:=tg.UpdatedUserId,
+                                                                        updatedPgId:=tg.UpdatedPgId))
                                                         Next
                                                         '#If DEBUG Then
                                                         '                                            ' #### DEBUG
@@ -1004,39 +1005,40 @@ Namespace Pages.Orders
                                                         End If
                                                     End If
                                                 End If
-                                            End If
                                         End If
                                     End If
+                                End If
 
-                                    ' 2026/10/20 仕様更新
-                                    '----------------------------
-                                    ' UPDATE
-                                    ' (生産計画ワーク) PROD_PLAN_STAGE
-                                    ' Update STATUS "PLAN_SET" 一括Update
-                                    '----------------------------
-                                    For Each tg In ordersStageRows
-                                        errors.Add(reps.Update(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, kOrderId:=tg.OrderId, kCustomerSettingId:=customerSettingId, kStatus:="DUE_SET", status:="PLAN_SET"))
-                                        If (CheckError(errors)) Then
-                                            ' エラー
-                                            DBError(tran)
-                                            Continue For
-                                        End If
-                                    Next
-                                    valid += ordersStageRows.Count
-                                    '#If DEBUG Then
-                                    '                                ' #### DEBUG
-                                    '                                tran.Commit()
-                                    '                                tran = conn.BeginTransaction()
-                                    '                                ' #### DEBUG
-                                    '#End If
+                                ' 2026/10/20 仕様更新
+                                '----------------------------
+                                ' UPDATE
+                                ' (生産計画ワーク) PROD_PLAN_STAGE
+                                ' Update STATUS "PLAN_SET" 一括Update
+                                '----------------------------
+                                For Each tg In ordersStageRows
+                                    errors.Add(reps.Update(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, kOrderId:=tg.OrderId, kCustomerSettingId:=customerSettingId, kStatus:="DUE_SET", status:="PLAN_SET"))
                                     If (CheckError(errors)) Then
                                         ' エラー
                                         DBError(tran)
                                         Continue For
                                     End If
                                 Next
-                            End If
+                                valid += ordersStageRows.Count
+                                '#If DEBUG Then
+                                '                                ' #### DEBUG
+                                '                                tran.Commit()
+                                '                                tran = conn.BeginTransaction()
+                                '                                ' #### DEBUG
+                                '#End If
+                                If (CheckError(errors)) Then
+                                    ' エラー
+                                    DBError(tran)
+                                    Continue For
+                                End If
+                            Next
                         End If
+                    End If
+                    ' 1046 以降の 削除は ここに入れて 1取引先(CustomerSettingID)ずつ消した方が 良い 2026/12/07 
                 Next
 
                 ' Customer Setting ID リスト重複をまとめる
@@ -1054,20 +1056,24 @@ Namespace Pages.Orders
                     Dim additionalparam = ""
                     Dim oderTypeCount = reps.GetOrderTypeCounts(conn, tran, OrderRepository.OrdersTable.ProductPlan)
                     If (oderTypeCount.count1 <> 0) Then
-                        ' ASTI 追加内示
                         If (oderTypeCount.count4 <> 0) Then
+                            ' ASTI 追加内示
                             'additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 AND SELF_FCST_FLAG = 'N' "
                             'errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
-                            ' 通常の内示
                         Else
+                            ' 通常の内示
                             additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 "
                             errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
                         End If
                     End If
                     If (oderTypeCount.count2 <> 0) Then
+                        ' 確定
+                        ' CustomerOrderNo と ItemNo が一致する prod_plan レコードを削除する 
                         errors.Add(repo.DeleteMatchingProdPlans(conn, tran, OrderRepository.OrdersTable.ProductPlan))
                     End If
                     If (oderTypeCount.count3 <> 0) Then
+                        ' 納入指示
+                        ' CustomerOrderNo と ItemNo が一致する infoType があるとき  prod_plan レコードを削除する
                         errors.Add(repo.DeleteValidMatchingProdPlans(conn, tran, OrderRepository.OrdersTable.ProductPlan))
                     End If
                     If (CheckError(errors)) Then

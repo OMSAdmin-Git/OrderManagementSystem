@@ -3061,9 +3061,11 @@ Namespace OMS.Data
             End If
 
             ' 2026/12/03 ASTI 追加内示を取り込んだ時に Prod_plan のCustomerSettingID(取引先コード/PC/工場担当者) 一致レコードのstatus をPOST_PLAN_DUE_SETに
+            ' 内示はすべてファイル出力
+
             If (YCount >= 1) Then
                 Dim repo = New OrderRepository(Utils.GetConnectionString())
-                repo.Update(tran, OrderRepository.OrdersTable.ProductPlan, kCustomerSettingId:=customerSettingId, kStatus:="EXPORTED", status:="POST_PLAN_DUE_SET")
+                repo.Update(tran, OrderRepository.OrdersTable.ProductPlan, kCustomerSettingId:=customerSettingId, kDemandStatus:="F", kStatus:="EXPORTED", status:="POST_PLAN_DUE_SET")
             End If
 
         End Sub
@@ -4075,11 +4077,9 @@ Namespace OMS.Data
                                                     ByVal reconcileType As Integer,
                                                     ByVal updatedAt As DateTime,
                                                     ByVal updateUserId As String,
-                                        ByVal updatepgId As String,
-                                        ByVal stageconsumedDict As Dictionary(Of String, Decimal),
-                                        ByVal prodPlanconsumedDict As Dictionary(Of String, Decimal))
-
-
+                                            ByVal updatepgId As String,
+                                            ByVal stageconsumedDict As Dictionary(Of String, Decimal),
+                                            ByVal prodPlanconsumedDict As Dictionary(Of String, Decimal))
             ' --- 1. 今回取込データの集計（品目ごとの需要数の合計を取得、納期は最も古いものを採用） ---
             Dim stageList As New Dictionary(Of String, OrderSummaryRow)
             Dim prodplanList As New Dictionary(Of String, OrderSummaryRow)
@@ -4265,6 +4265,81 @@ Namespace OMS.Data
                             End If
                         End If
                     End While
+                End Using
+            End Using
+
+            '2026/11/19 酒井  PLOD_PLANでも内示消込をする
+            ' --- 3. 生産計画データ(PLOD_PLAN)の内示データを出荷予定日の古い順に取得
+            Dim prodPlanSql As String = $"
+                    SELECT p.rowid, p.item_no, p.demand_qty, p.ship_scheduled_date
+                    FROM prod_plan p
+                    WHERE p.order_type = 1 
+                      AND p.active_flag = 'Y' 
+                      AND p.self_fcst_flag = 'N' 
+                      AND p.ship_scheduled_date IS NOT NULL
+                    ORDER BY p.item_no, p.ship_scheduled_date, p.rowid"
+
+            Using cmdProdPlan As New OracleCommand(prodPlanSql, tran.Connection)
+                cmdProdPlan.Transaction = tran
+                cmdProdPlan.BindByName = True
+                cmdProdPlan.CommandType = CommandType.Text
+                cmdProdPlan.Parameters.Clear()
+
+                Using drProd As OracleDataReader = cmdProdPlan.ExecuteReader()
+                    'Dim ridList As List(Of String) = New List(Of String)
+                    Dim OrderType1UpdateFlag = False
+                    While drProd.Read()
+                        Dim itemNo As String = drProd("item_no").ToString()
+                        Dim shipScheduledDate As DateTime = Convert.ToDateTime(drProd("ship_scheduled_date"))
+
+                        Dim dictKey As String = itemNo
+                        If reconcileType = 3 Then
+                            dictKey = $"{itemNo}_{shipScheduledDate:yyyyMM}"
+                        End If
+
+                        ' Dictionaryに該当品目（かつ該当月）の消込枠があるか確認
+                        If prodplanList.ContainsKey(dictKey) Then
+                            Dim summary = prodplanList(dictKey)
+
+                            ' --- 消込対象かどうかの判定 (reconcileTypeによる比較) ---
+                            Dim isTarget As Boolean = False
+                            ' 年月のみで比較するための変数作成
+                            Dim fcstMonth As DateTime = New DateTime(shipScheduledDate.Year, shipScheduledDate.Month, 1)
+                            Dim curMonth As DateTime = New DateTime(summary.EarliestDueDate.Year, summary.EarliestDueDate.Month, 1)
+
+                            Select Case reconcileType
+                                Case 1 : isTarget = True ' 1:順次（全対象）
+                                Case 2 : isTarget = (fcstMonth <= curMonth) ' 2:同月まで
+                                Case 3 : isTarget = (fcstMonth = curMonth)  ' 3:同月のみ
+                            End Select
+
+                            ' 対象であり、かつまだ消込枠(注文合計)が残っている場合のみ処理
+                            If isTarget AndAlso summary.TotalDemandQty > 0 Then
+                                Dim rid As String = drProd("rowid").ToString()
+                                Dim pastQty As Decimal = Convert.ToDecimal(drProd("demand_qty"))
+                                Dim remainLimit As Decimal = summary.TotalDemandQty ' 現在の消込可能残数
+
+                                Dim newDemandQty As Decimal = 0
+
+                                ' --- 消込計算ロジック ---
+                                If pastQty > remainLimit Then
+                                    ' 内示残数の方が大きい場合：内示を一部減らし、消込枠を使い切る
+                                    newDemandQty = pastQty - remainLimit
+                                    summary.TotalDemandQty = 0
+                                Else
+                                    ' 消込枠の方が多い場合：この内示レコードを0にし、残った枠を次の納期分へ
+                                    newDemandQty = 0
+                                    summary.TotalDemandQty -= pastQty
+                                End If
+
+                                ' --- データベース更新 (rowid指定でピンポイント更新) ---
+                                UpdateProdPlanRow(tran, customerSettingId, rid, newDemandQty, updatedAt, updateUserId, updatepgId)
+                                'ridList.Add(rid)
+                                OrderType1UpdateFlag = True
+                            End If
+                        End If
+                    End While
+
                     If (OrderType1UpdateFlag = True) Then
                         ' 残りの 内示レコードを Post_plan_due_set　に更新
                         Dim additinalParam As String = "And active_flag = 'Y' And status <> 'RECONCILED' And order_type = 1"
@@ -4273,6 +4348,213 @@ Namespace OMS.Data
                 End Using
             End Using
         End Sub
+
+
+        'Public Sub ReconcileForecastYamahaRobotex(ByVal tran As OracleTransaction,
+        '                                            ByVal customerSettingId As Long,
+        '                                            ByVal impFileStageId As Long,
+        '                                            ByVal orderType As Integer,
+        '                                            ByVal reconcileType As Integer,
+        '                                            ByVal updatedAt As DateTime,
+        '                                            ByVal updateUserId As String,
+        '                                ByVal updatepgId As String,
+        '                                ByVal stageconsumedDict As Dictionary(Of String, Decimal),
+        '                                ByVal prodPlanconsumedDict As Dictionary(Of String, Decimal))
+
+
+        '    ' --- 1. 今回取込データの集計（品目ごとの需要数の合計を取得、納期は最も古いものを採用） ---
+        '    Dim stageList As New Dictionary(Of String, OrderSummaryRow)
+        '    Dim prodplanList As New Dictionary(Of String, OrderSummaryRow)
+
+        '    Dim curSelect As String = ""
+        '    Dim curWhere As String = ""
+        '    Dim curGroupBy As String = ""
+        '    Select Case reconcileType
+        '        Case 1
+        '            curSelect = " MIN(due_date) AS earliest_due_date,"
+        '            'curWhere = ""
+        '            If orderType = 2 Then
+        '                curWhere = " AND (info_type IS NULL OR info_type = 'I')"
+        '            End If
+        '            curGroupBy = ""
+        '        Case 2
+        '            curSelect = " MAX(due_date) AS earliest_due_date,"
+        '            'curWhere = " AND (info_type IS NULL OR info_type = 'I')"
+        '            If orderType = 2 Then
+        '                curWhere = " AND (info_type IS NULL OR info_type = 'I')"
+        '            End If
+        '            curGroupBy = ""
+        '        Case 3
+        '            ' YamahaRobotexでは、消込条件は「同月のみ」
+        '            curSelect = " TRUNC(due_date, 'MM') AS earliest_due_date,"
+        '            'curWhere = ""
+        '            If orderType = 2 Then
+        '                curWhere = " AND (info_type IS NULL OR info_type = 'I')"
+        '            End If
+        '            curGroupBy = " ,TRUNC(due_date, 'MM')"
+        '        Case Else
+        '            curSelect = " MIN(due_date) AS earliest_due_date,"
+        '            'curWhere = ""
+        '            If orderType = 2 Then
+        '                curWhere = " AND (info_type IS NULL OR info_type = 'I')"
+        '            End If
+        '            curGroupBy = ""
+        '    End Select
+
+
+        '    Dim cursql As String = $"
+        '        SELECT
+        '            item_no,
+        '            {curSelect}
+        '            SUM(demand_qty) AS total_demand_qty
+        '        FROM orders_stage
+        '        WHERE imp_file_stage_id = :p_imp_file_stage_id
+        '            AND order_type = :p_order_type
+        '            AND status = 'IMPORTED'
+        '            AND active_flag = 'Y'
+        '            -- ↓ YamahaRobotex 追加した条件（客先発注No 先頭の'R'を除去した後の桁数が6桁）
+        '            AND LENGTH(REGEXP_REPLACE(customer_order_no, '^R')) = 6
+        '            {curWhere}
+        '        GROUP BY order_type,item_no
+        '            {curGroupBy}
+        '        ORDER BY item_no ASC"
+
+        '    Using cmdCur As New OracleCommand(cursql, tran.Connection)
+        '        cmdCur.Transaction = tran
+        '        cmdCur.BindByName = True
+        '        cmdCur.CommandType = CommandType.Text
+        '        cmdCur.Parameters.Clear()
+
+        '        cmdCur.Parameters.Add(":p_imp_file_stage_id", OracleDbType.Long).Value = impFileStageId
+        '        cmdCur.Parameters.Add(":p_order_type", OracleDbType.Int32).Value = orderType
+
+        '        Using dr As OracleDataReader = cmdCur.ExecuteReader()
+        '            While dr.Read()
+
+        '                Dim itemNo As String = dr("item_no").ToString()
+        '                Dim dueDate As DateTime = Convert.ToDateTime(dr("earliest_due_date"))
+        '                Dim baseDemandQty As Decimal = Convert.ToDecimal(dr("total_demand_qty"))
+
+        '                Dim row As New OrderSummaryRow With {
+        '                    .ItemNo = itemNo,
+        '                    .EarliestDueDate = dueDate,
+        '                    .TotalDemandQty = Convert.ToDecimal(dr("total_demand_qty"))
+        '                }
+        '                Dim dictKey As String = itemNo
+        '                If reconcileType = 3 Then
+        '                    ' 品目No_202310 のような形式で月ごとに枠を管理する
+        '                    dictKey = $"{itemNo}_{dueDate:yyyyMM}"
+        '                End If
+
+        '                'stageList.Add(dictKey, row)
+
+        '                'ORDERS_STAGEテーブル用
+        '                '確定消込で消込された数量がある場合は差し引く
+        '                Dim stageDemandQty As Decimal = baseDemandQty
+        '                If stageconsumedDict IsNot Nothing AndAlso stageconsumedDict.ContainsKey(itemNo) Then
+        '                    stageDemandQty -= stageconsumedDict(itemNo)
+        '                End If
+        '                If stageDemandQty > 0 Then
+        '                    stageList.Add(dictKey, New OrderSummaryRow With {
+        '                        .ItemNo = itemNo,
+        '                        .EarliestDueDate = dueDate,
+        '                        .TotalDemandQty = stageDemandQty
+        '                    })
+        '                End If
+
+        '                'PROD_PLANテーブル用
+        '                '確定消込で消込された数量がある場合は差し引く
+        '                Dim prodPlanDemandQty As Decimal = baseDemandQty
+        '                If prodPlanconsumedDict IsNot Nothing AndAlso prodPlanconsumedDict.ContainsKey(itemNo) Then
+        '                    prodPlanDemandQty -= prodPlanconsumedDict(itemNo)
+        '                End If
+        '                If prodPlanDemandQty > 0 Then
+        '                    prodplanList.Add(dictKey, New OrderSummaryRow With {
+        '                        .ItemNo = itemNo,
+        '                        .EarliestDueDate = dueDate,
+        '                        .TotalDemandQty = prodPlanDemandQty
+        '                    })
+        '                End If
+
+        '            End While
+        '        End Using
+        '    End Using
+
+        '    ' --- 2. 今回取込データの内示データを古い順に取得
+        '    Dim pastSql As String = $"
+        '            SELECT p.rowid, p.item_no, p.demand_qty, p.due_date
+        '            FROM orders_stage p
+        '            WHERE p.order_type = 1 
+        '              AND p.active_flag = 'Y' 
+        '              AND p.self_fcst_flag = 'N' 
+        '            ORDER BY p.item_no, p.due_date, p.rowid"
+
+        '    Using cmdPast As New OracleCommand(pastSql, tran.Connection)
+        '        cmdPast.Transaction = tran
+        '        cmdPast.BindByName = True
+        '        cmdPast.CommandType = CommandType.Text
+        '        cmdPast.Parameters.Clear()
+
+        '        Dim OrderType1UpdateFlag = False
+        '        Using drPast As OracleDataReader = cmdPast.ExecuteReader()
+        '            While drPast.Read()
+        '                Dim itemNo As String = drPast("item_no").ToString()
+        '                Dim forecastDate As DateTime = Convert.ToDateTime(drPast("due_date"))
+
+        '                Dim dictKey As String = itemNo
+        '                If reconcileType = 3 Then
+        '                    dictKey = $"{itemNo}_{forecastDate:yyyyMM}"
+        '                End If
+
+        '                ' Dictionaryに該当品目（かつ該当月）の消込枠があるか確認
+        '                If stageList.ContainsKey(dictKey) Then
+        '                    Dim summary = stageList(dictKey)
+
+        '                    ' --- 消込対象かどうかの判定 (reconcileTypeによる比較) ---
+        '                    Dim isTarget As Boolean = False
+        '                    ' 年月のみで比較するための変数作成
+        '                    Dim fcstMonth As DateTime = New DateTime(forecastDate.Year, forecastDate.Month, 1)
+        '                    Dim curMonth As DateTime = New DateTime(summary.EarliestDueDate.Year, summary.EarliestDueDate.Month, 1)
+
+        '                    Select Case reconcileType
+        '                        Case 1 : isTarget = True ' 1:順次（全対象）
+        '                        Case 2 : isTarget = (fcstMonth <= curMonth) ' 2:同月まで
+        '                        Case 3 : isTarget = (fcstMonth = curMonth)  ' 3:同月のみ
+        '                    End Select
+
+        '                    ' 対象であり、かつまだ消込枠(注文合計)が残っている場合のみ処理
+        '                    If isTarget AndAlso summary.TotalDemandQty > 0 Then
+        '                        Dim rid As String = drPast("rowid").ToString()
+        '                        Dim pastQty As Decimal = Convert.ToDecimal(drPast("demand_qty"))
+        '                        Dim remainLimit As Decimal = summary.TotalDemandQty ' 現在の消込可能残数
+
+        '                        Dim newDemandQty As Decimal = 0
+
+        '                        ' --- 消込計算ロジック ---
+        '                        If pastQty > remainLimit Then
+        '                            ' 内示残数の方が大きい場合：内示を一部減らし、消込枠を使い切る
+        '                            newDemandQty = pastQty - remainLimit
+        '                            summary.TotalDemandQty = 0
+        '                        Else
+        '                            ' 消込枠の方が多い場合：この内示レコードを0にし、残った枠を次の納期分へ
+        '                            newDemandQty = 0
+        '                            summary.TotalDemandQty -= pastQty
+        '                        End If
+
+        '                        ' --- データベース更新 (rowid指定でピンポイント更新) ---
+        '                        UpdateOrderRow(tran, rid, newDemandQty, updatedAt, updateUserId, updatepgId)
+        '                        OrderType1UpdateFlag = True
+        '                    End If
+        '                End If
+        '            End While
+        '            If (OrderType1UpdateFlag = True) Then
+        '                ' 残りの 内示レコードを Post_plan_due_set　に更新
+        '                Dim additinalParam As String = "And active_flag = 'Y' And status <> 'RECONCILED' And order_type = 1"
+        '                UpdateProdPlanPostPlanDueSet(tran, customerSettingId, updatedAt, updateUserId, updatepgId, additinalParam)
+        '            End If
+        '        End Using
+        '    End Using
+        'End Sub
 
         ''' <summary>
         ''' レコード更新用(rowid指定でピンポイント更新)

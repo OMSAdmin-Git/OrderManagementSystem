@@ -3782,6 +3782,7 @@ Namespace OMS.Data
             Dim calen = New CalenderRepository(Utils.GetConnectionString())
             Dim customerSetting = New CustomerRepository(Utils.GetConnectionString())
             Dim impRunRepo = New ImpRunRepository(Utils.GetConnectionString())
+            Dim impFileStage = New ImpFilesStageRepository(Utils.GetConnectionString())
             Dim reps = New OrderStageRepository(Utils.GetConnectionString())
 
             Dim rt As String = ""
@@ -3792,9 +3793,14 @@ Namespace OMS.Data
             'Dim customerCode = customer.Rows(0).Item("CustomerCode").ToString()
             Dim fileidx = 1         ' 行
             Dim deliverycode = "0001"
+
             Dim runRepo = impRunRepo.GetImpRun(tran.Connection, tran, status:="RUNNING", startedUserId:=UserId)
             Dim impRunId = Long.Parse(runRepo.Rows(0).Item("imp_run_id").ToString())
-            Dim stardedAt = Date.Parse(runRepo.Rows(0).Item("started_at").ToString())
+            'Dim stardedAt = Date.Parse(runRepo.Rows(0).Item("started_at").ToString())
+
+
+            Dim impfFs = impFileStage.ToClass(impFileStage.GetImpFilesStage(tran.Connection, tran, impFileStageId:=impfilestageId)).ToList()
+            Dim stardedAt = impfFs(0).CreatedAt
 
             Try
                 Dim dt As DataTable
@@ -3976,6 +3982,12 @@ Namespace OMS.Data
                         orderStageRow.CreatedAt = stardedAt                             ' IMP_RUN.STARTED_AT
                         orderStageRow.CreatedUserId = UserId                            ' ログイン情報
                         '-----------------------------------------------
+
+                        ' 取込月 
+                        If (firstWorkingDay.Date < stardedAt.Value.Date) Then
+                            firstWorkingDay = stardedAt.Value.Date
+                        End If
+
                         ' CustomerOrderNo IM_受注仕様_20260113+(1)_天方.xlsx YAMAHAロボティックス取り込み フロー.xlsx [OSMDB Orders]
                         ' 内示: 当月の稼動日初日 確定: "R" + 客先発注No それ以外: 当月の稼動日初日 
                         orderStageRow.CustomerOrderNo = If(ft = YamahaRobotexType.UnofficialNotice, firstWorkingDay.ToString("yyyyMMdd"), If(ft = YamahaRobotexType.Confirmed, "R" & row("客先発注No"), firstWorkingDay.ToString("yyyyMMdd")))
