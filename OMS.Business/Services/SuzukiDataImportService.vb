@@ -1494,6 +1494,7 @@ Namespace Services
                 ' --- プレフィックス構築 (取引先コード、取込ファイル、行番号/識別子) ---
                 Dim fName = If(Not String.IsNullOrEmpty(r.FileName), r.FileName, "SUZUKI_EDI")
                 Dim prefix As String
+                Dim sufix As String = ""
                 If r.RowNo.HasValue Then
                     prefix = $" 取引先コード：5455　取込ファイル：[{fName} ]　Row {r.RowNo.Value}："
                 Else
@@ -1503,6 +1504,7 @@ Namespace Services
                         prefix = $" 取引先コード：5455　取込ファイル：[{fName} ]　[品目No: {itemPart}{orderPart}]："
                     Else
                         prefix = $" 取引先コード：5455　取込ファイル：[{fName} ]　Row {idx + 1}："
+                        sufix = r.CustomerItemNo
                     End If
                 End If
 
@@ -1514,18 +1516,18 @@ Namespace Services
 
                 ' 客先品目No / 製品コード (どちらもNULLの場合エラー)
                 If String.IsNullOrWhiteSpace(r.CustomerItemNo) AndAlso String.IsNullOrWhiteSpace(r.ProductCode) Then
-                    fatalErrors.Add(prefix & "客先品目No及び製品コードが空です。")
+                    fatalErrors.Add(prefix & "客先品目No及び製品コードが空です。" & sufix)
                 End If
 
                 ' 需要数
                 If Not r.DemandQty.HasValue Then
-                    fatalErrors.Add(prefix & "需要数が空です。")
+                    fatalErrors.Add(prefix & "需要数が空です。" & sufix)
                 End If
 
                 ' 客先発注No (受注区分が 2:確定 または 3:納入指示 の場合のみチェック)
                 If r.OrderType.HasValue AndAlso (r.OrderType.Value = 2 OrElse r.OrderType.Value = 3) Then
                     If String.IsNullOrWhiteSpace(r.CustomerOrderNo) Then
-                        fatalErrors.Add(prefix & "客先発注Noが空です。")
+                        fatalErrors.Add(prefix & "客先発注Noが空です。" & sufix)
                     End If
                 End If
 
@@ -1542,57 +1544,57 @@ Namespace Services
 
                 ' --- ② STRAMMICマスタチェック (品目No) ---
                 If String.IsNullOrWhiteSpace(r.ItemNo) Then
-                    fatalErrors.Add(prefix & "品目No及び製品コードが取得できません。")
+                    fatalErrors.Add(prefix & "品目No及び製品コードが取得できません。" & sufix)
                 End If
 
                 ' --- ③ STRAMMICマスタチェック (出荷先) ---
                 If String.IsNullOrWhiteSpace(r.ShipTo) Then
-                    fatalErrors.Add(prefix & "出荷先が空です。")
+                    fatalErrors.Add(prefix & "出荷先が空です。" & sufix)
                 ElseIf validShipToSet IsNot Nothing AndAlso validShipToSet.Count > 0 Then
                     If Not validShipToSet.Contains(r.ShipTo.Trim()) Then
-                        fatalErrors.Add(prefix & "出荷先が存在しません。")
+                        fatalErrors.Add(prefix & "出荷先が存在しません。" & sufix)
                     End If
                 End If
 
                 ' --- ④ 入力形式チェック ---
                 If r.DemandQty.HasValue AndAlso r.DemandQty.Value < 0 Then
-                    fatalErrors.Add(prefix & "需要数が不正な値です。")
+                    fatalErrors.Add(prefix & "需要数が不正な値です。" & sufix)
                 End If
 
                 ' --- ⑤ 桁数チェック (超過時はトリミングして続行、エラーではなく警告扱い) ---
                 ' CustomerOrderNo: max 40
                 If Not String.IsNullOrEmpty(r.CustomerOrderNo) AndAlso r.CustomerOrderNo.Length > 40 Then
                     r.CustomerOrderNo = r.CustomerOrderNo.Substring(0, 40)
-                    trimmingWarnings.Add(prefix & "客先発注Noが桁数超過のためトリミングされました。")
+                    trimmingWarnings.Add(prefix & "客先発注Noが桁数超過のためトリミングされました。" & sufix)
                 End If
 
                 ' Remarks: max 45
                 If Not String.IsNullOrEmpty(r.Remarks) AndAlso r.Remarks.Length > 45 Then
                     r.Remarks = r.Remarks.Substring(0, 45)
-                    trimmingWarnings.Add(prefix & "コメントが桁数超過のためトリミングされました。")
+                    trimmingWarnings.Add(prefix & "コメントが桁数超過のためトリミングされました。" & sufix)
                 End If
 
                 ' CustomerItemNo: max 45
                 If Not String.IsNullOrEmpty(r.CustomerItemNo) AndAlso r.CustomerItemNo.Length > 45 Then
                     r.CustomerItemNo = r.CustomerItemNo.Substring(0, 45)
-                    trimmingWarnings.Add(prefix & "客先品目Noが桁数超過のためトリミングされました。")
+                    trimmingWarnings.Add(prefix & "客先品目Noが桁数超過のためトリミングされました。" & sufix)
                 End If
 
                 ' ItemNo: max 45
                 If Not String.IsNullOrEmpty(r.ItemNo) AndAlso r.ItemNo.Length > 45 Then
                     r.ItemNo = r.ItemNo.Substring(0, 45)
-                    trimmingWarnings.Add(prefix & "品目Noが桁数超過のためトリミングされました。")
+                    trimmingWarnings.Add(prefix & "品目Noが桁数超過のためトリミングされました。" & sufix)
                 End If
 
                 ' ShipTo: max 25
                 If Not String.IsNullOrEmpty(r.ShipTo) AndAlso r.ShipTo.Length > 25 Then
                     r.ShipTo = r.ShipTo.Substring(0, 25)
-                    trimmingWarnings.Add(prefix & "出荷先が桁数超過のためトリミングされました。")
+                    trimmingWarnings.Add(prefix & "出荷先が桁数超過のためトリミングされました。" & sufix)
                 End If
 
                 ' --- ⑥ STRAMMICマスタチェック (PC) & SPIRITS仕様書 p.11 チェック ---
                 If r.CustomerSettingId <= 0 OrElse (defaultSettingId > 0 AndAlso r.CustomerSettingId = defaultSettingId) Then
-                    fatalErrors.Add(prefix & "取引先設定(PC)が特定できません。")
+                    fatalErrors.Add(prefix & "取引先設定(PC)が特定できません。" & sufix)
                 End If
             Next
         End Sub
