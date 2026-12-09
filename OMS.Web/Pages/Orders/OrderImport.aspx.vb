@@ -1003,7 +1003,9 @@ Namespace Pages.Orders
                     If (Not String.IsNullOrEmpty(TorikomiFile)) Then
                         fileText = $"取込ファイル：[{TorikomiFile} ]"
                     End If
-                    nodata.Add($" 取引先コード：{customerCode}　{fileText}　{keyText}")
+                    If (Not exists) Then
+                        nodata.Add($" 取引先コード：{customerCode}　{fileText}　{keyText}")
+                    End If
                 End If
             End If
 

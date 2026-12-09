@@ -205,7 +205,7 @@ Namespace OMS.Data
             If (orderDate.HasValue) Then
                 If Not String.IsNullOrEmpty(orderDate) Then
                     sb.AppendLine("order_date >= :p_orderDate ")
-                    prm.Add(New OracleParameter(":p_orderDate", OracleDbType.Date) With {.Value = orderDate})
+                    prm.Add(New OracleParameter(":p_orderDate", OracleDbType.Date) With {.Value = orderDate.Value.Date})
                 End If
             End If
 

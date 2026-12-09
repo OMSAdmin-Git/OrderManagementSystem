@@ -953,7 +953,7 @@ Namespace OMS.Data
                     shipto = ""
                     errMsg = ""
                     If _oderStageRepo.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False Then
-                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {m_ImpData(IntDataCnt).hinmokugyoNo}：{errMsg}")
+                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {m_ImpData(IntDataCnt).hinmokugyoNo}：{errMsg} : {customeritemNo}")
                         ErrFlg = True
                     End If
 
@@ -3959,7 +3959,7 @@ Namespace OMS.Data
                         orderStageRow.CustomerSettingId = CustomerSettingId             ' /IMP_FILES_STAGE.CUSTOMER_SETTING_ID
                         orderStageRow.CustomerCode = customerCode                       ' /CUSTOMER_SETTING_MST.CUSTOMER_CODE
                         orderStageRow.ShipTo = customerCode & "0001"                    ' /'SECTD.FSECTCD + CUSTOMER_CODE
-                        orderStageRow.OrderDate = sysDate
+                        orderStageRow.OrderDate = sysDate.Date
                         orderStageRow.ItemNo = itemNo                                   ' (品目No) ASTI 品番
                         orderStageRow.DemandUnit = demandunit                           ' / ITEMM.FUNIT
                         orderStageRow.CurrencyCode = currencycode                       ' / Sectm.FCURR
