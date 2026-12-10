@@ -227,5 +227,158 @@ Namespace OMS.Data
             Return errors
         End Function
 
+        ' デバッグ用 確認コード
+        ' DB 内容の ファイル保存
+        Public Sub UpdateOrderBackToCsv(outputPath As String)
+            Dim sql As String = "
+            SELECT  
+                -- 結合キーの確認 
+                ODR.CUSTOMER_CODE, 
+                ODR.CUSTOMER_ORDER_NO, 
+                ODR.CUSTOMER_ORDER_LINE_NO, 
+                ODR.PRE_DAILY_DELIVERY_DATE, 
+                ODR.ITEM_NO, 
+                 
+                -- 現在の ORDERS テーブル側の値
+                ODR.ACTIVE_FLAG, 
+                ODR.ORDER_TYPE, 
+                ODR.STATUS, 
+                 
+                -- 更新元（A_S_ODRREMQTY）側の値 
+                ASO.FCUSREQQTY AS NEW_FCUSREQQTY, 
+                ASO.FSHPQTY    AS NEW_FSHPQTY, 
+                ASO.FODRREMQTY AS NEW_FODRREMQTY 
+            FROM  
+                ORDERS ODR 
+            INNER JOIN ( 
+                SELECT  
+                    FCUSREQQTY, FSHPQTY, FODRREMQTY,  
+                    FCUSTCD, FCUSTODRNO, FCUSTLINE, FUSRDTE3, FITEMNO  
+                FROM  
+                    A_S_ODRREMQTY  
+                WHERE  
+                    FIMPPATN = 1  
+            ) ASO  
+            ON ( 
+                ODR.ACTIVE_FLAG = 'Y'  
+                AND ODR.ORDER_TYPE = 3  
+                AND ODR.STATUS = 'EXPORTED'  
+                AND ODR.CUSTOMER_CODE = ASO.FCUSTCD  
+                AND ODR.CUSTOMER_ORDER_NO = ASO.FCUSTODRNO  
+                AND ODR.CUSTOMER_ORDER_LINE_NO = ASO.FCUSTLINE  
+                AND ODR.PRE_DAILY_DELIVERY_DATE = ASO.FUSRDTE3  
+                AND ODR.ITEM_NO = ASO.FITEMNO
+            )"
+            ExportSqlResultToCsv(sql, outputPath)
+        End Sub
+
+        ''' <summary>
+        ''' UpdateOrderBackZeroをCSV出力
+        ''' </summary>
+        Public Sub UpdateOrderBackZeroToCsv(outputPath As String)
+            Dim sql As String = "
+            SELECT  
+                -- 結合キーの確認 
+                ODR.CUSTOMER_CODE, 
+                ODR.CUSTOMER_ORDER_NO, 
+                ODR.CUSTOMER_ORDER_LINE_NO, 
+                ODR.PRE_DAILY_DELIVERY_DATE, 
+                ODR.ITEM_NO, 
+                 
+                -- 現在の ORDERS テーブル側の値
+                ODR.ACTIVE_FLAG, 
+                ODR.ORDER_TYPE, 
+                ODR.STATUS, 
+                 
+                -- 更新元（A_S_ODRREMQTY）側の値 
+                ASO.FCUSREQQTY AS NEW_FCUSREQQTY, 
+                ASO.FSHPQTY    AS NEW_FSHPQTY, 
+                ASO.FODRREMQTY AS NEW_FODRREMQTY 
+            FROM  
+                ORDERS ODR 
+            INNER JOIN ( 
+                SELECT  
+                    FCUSREQQTY, FSHPQTY, FODRREMQTY,  
+                    FCUSTCD, FCUSTODRNO, FCUSTLINE, FUSRDTE3, FITEMNO  
+                FROM  
+                    A_S_ODRREMQTY  
+                WHERE  
+                    FIMPPATN = 1  
+            ) ASO  
+            ON ( 
+                ODR.ACTIVE_FLAG = 'Y'  
+                AND ODR.ORDER_TYPE = 3  
+                AND ODR.STATUS = 'EXPORTED'  
+                AND ODR.CUSTOMER_CODE = ASO.FCUSTCD  
+                AND ODR.CUSTOMER_ORDER_NO = ASO.FCUSTODRNO  
+                AND ODR.CUSTOMER_ORDER_LINE_NO = ASO.FCUSTLINE  
+                AND ODR.PRE_DAILY_DELIVERY_DATE = ASO.FUSRDTE3  
+                AND ODR.ITEM_NO = ASO.FITEMNO
+            )"
+
+            ExportSqlResultToCsv(sql, outputPath)
+        End Sub
+
+        ''' <summary>
+        ''' 任意のSQLを実行してDataTable経由でCSVファイルに出力する共通メソッド
+        ''' </summary>
+        Public Sub ExportSqlResultToCsv(sql As String, outputPath As String)
+            Dim dt As New DataTable()
+
+            ' 1. Oracle DB から DataTable へ取得
+            Using conn As New OracleConnection(_connectionString)
+                Using cmd As New OracleCommand(sql, conn)
+                    cmd.CommandTimeout = 60
+                    Using adapter As New OracleDataAdapter(cmd)
+                        adapter.Fill(dt)
+                    End Using
+                End Using
+            End Using
+
+            ' 2. 出力先ディレクトリが存在しない場合は自動作成
+            Dim dirPath As String = Path.GetDirectoryName(outputPath)
+            If Not String.IsNullOrEmpty(dirPath) AndAlso Not Directory.Exists(dirPath) Then
+                Directory.CreateDirectory(dirPath)
+            End If
+
+            ' 3. Shift-JIS でCSV出力
+            Dim enc As Encoding = Encoding.GetEncoding("Shift_JIS")
+            Using sw As New StreamWriter(outputPath, False, enc)
+                ' ヘッダー行
+                Dim headers = dt.Columns.Cast(Of DataColumn)().Select(Function(col) col.ColumnName)
+                sw.WriteLine(String.Join(",", headers))
+
+                ' データ行
+                For Each row As DataRow In dt.Rows
+                    Dim fields = row.ItemArray.Select(Function(field) FormatCsvField(field))
+                    sw.WriteLine(String.Join(",", fields))
+                Next
+            End Using
+        End Sub
+
+        ''' <summary>
+        ''' 型に応じた書式整形とCSVエスケープ
+        ''' </summary>
+        Private Function FormatCsvField(field As Object) As String
+            If field Is Nothing OrElse IsDBNull(field) Then
+                Return ""
+            End If
+
+            Dim str As String
+            If TypeOf field Is DateTime Then
+                Dim d As DateTime = DirectCast(field, DateTime)
+                str = If(d.TimeOfDay = TimeSpan.Zero, d.ToString("yyyy/MM/dd"), d.ToString("yyyy/MM/dd HH:mm:ss"))
+            Else
+                str = field.ToString()
+            End If
+
+            If str.Contains(",") OrElse str.Contains("""") OrElse str.Contains(vbCr) OrElse str.Contains(vbLf) Then
+                str = """" & str.Replace("""", """""") & """"
+            End If
+
+            Return str
+        End Function
+
+
     End Class
 End Namespace

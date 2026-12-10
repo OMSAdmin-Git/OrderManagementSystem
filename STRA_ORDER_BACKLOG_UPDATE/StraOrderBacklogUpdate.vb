@@ -67,6 +67,9 @@ Module StraOrderBacklogUpdate
             Dim wkUpdatedAt = DateTime.Now              ' WK_UPDATED_AT(更新日時)
             Dim wkUpdatedUserId = "BkOfOdr"             ' WK_UPDATED_USER_ID(更新ユーザーID)
             Dim wkUpdatedPgId = "Backlog of Orders"     ' WK_UPDATED_PG_ID(更新プログラムID)
+            Dim DatePrefix = DateTime.Now.ToString("yyyyMMddHHmm")
+            Dim UpdateOrderBackFileName = Path.Combine(logPath, $"{DatePrefix}_UpdateOrderBack.csv")
+            Dim UpdateOrderBackZeroFileName = Path.Combine(logPath, $"{DatePrefix}_UpdateOrderBackZero.csv")
 
             ' Log
             _logger = New Logger(Path.Combine(logPath, LogFilename))
@@ -75,9 +78,13 @@ Module StraOrderBacklogUpdate
 
             Dim repo = New StraOrderBackLog(userId)
 
+            ' UPDATE(受注残更新 - CSV出力)
+            repo.UpdateOrderBackToCsv(UpdateOrderBackFileName)
             ' UPDATE(受注残更新)
             errors.Add(repo.UpdateOrderBack(wkUpdatedAt, wkUpdatedUserId, wkUpdatedPgId))
 
+            ' UPDATE(受注残ゼロ更新 - CSV出力)
+            repo.UpdateOrderBackZeroToCsv(UpdateOrderBackZeroFileName)
             ' UPDATE(受注残ゼロ更新)
             errors.Add(repo.UpdateOrderBackZero(wkUpdatedAt, wkUpdatedUserId, wkUpdatedPgId))
 
