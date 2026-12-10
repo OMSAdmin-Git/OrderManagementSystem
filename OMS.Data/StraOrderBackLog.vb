@@ -35,7 +35,7 @@ Namespace OMS.Data
 
             Dim sb As New StringBuilder()
             Dim errors = ""
-#If True Then
+
             sb.AppendLine("MERGE INTO ORDERS ODR ")
             sb.AppendLine("USING  ")
             sb.AppendLine("(SELECT ")
@@ -70,50 +70,6 @@ Namespace OMS.Data
             sb.AppendLine("    ODR.UPDATED_AT = :p_ud, ")
             sb.AppendLine("    ODR.UPDATED_USER_ID = :p_uid, ")
             sb.AppendLine("    ODR.UPDATED_PG_ID = :p_pid ")
-            'sb.AppendLine($"    ODR.UPDATED_AT = '{ud}', ")
-            'sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}', ")
-            'sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
-#Else
-            ' DEBUG 用 (更新なし)
-            sb.AppendLine("SELECT  ")
-            sb.AppendLine("    -- 結合キーの確認 ")
-            sb.AppendLine("    ODR.CUSTOMER_CODE, ")
-            sb.AppendLine("    ODR.CUSTOMER_ORDER_NO, ")
-            sb.AppendLine("    ODR.CUSTOMER_ORDER_LINE_NO, ")
-            sb.AppendLine("    ODR.PRE_DAILY_DELIVERY_DATE, ")
-            sb.AppendLine("    ODR.ITEM_NO, ")
-            sb.AppendLine("     ")
-            sb.AppendLine("    -- 現在の ORDERS テーブル側の値（必要に応じて確認したいカラムを追加してください） ")
-            sb.AppendLine("    ODR.ACTIVE_FLAG, ")
-            sb.AppendLine("    ODR.ORDER_TYPE, ")
-            sb.AppendLine("    ODR.STATUS, ")
-            sb.AppendLine("     ")
-            sb.AppendLine("    -- 更新元（A_S_ODRREMQTY）側の値 ")
-            sb.AppendLine("    ASO.FCUSREQQTY AS NEW_FCUSREQQTY, ")
-            sb.AppendLine("    ASO.FSHPQTY    AS NEW_FSHPQTY, ")
-            sb.AppendLine("    ASO.FODRREMQTY AS NEW_FODRREMQTY ")
-            sb.AppendLine("FROM  ")
-            sb.AppendLine("    ORDERS ODR ")
-            sb.AppendLine("INNER JOIN ( ")
-            sb.AppendLine("    SELECT  ")
-            sb.AppendLine("        FCUSREQQTY, FSHPQTY, FODRREMQTY,  ")
-            sb.AppendLine("        FCUSTCD, FCUSTODRNO, FCUSTLINE, FUSRDTE3, FITEMNO  ")
-            sb.AppendLine("    FROM  ")
-            sb.AppendLine("        A_S_ODRREMQTY  ")
-            sb.AppendLine("    WHERE  ")
-            sb.AppendLine("        FIMPPATN = 1  ")
-            sb.AppendLine(") ASO  ")
-            sb.AppendLine("ON ( ")
-            sb.AppendLine("    ODR.ACTIVE_FLAG = 'Y'  ")
-            sb.AppendLine("    AND ODR.ORDER_TYPE = 3  ")
-            sb.AppendLine("    AND ODR.STATUS = 'EXPORTED'  ")
-            sb.AppendLine("    AND ODR.CUSTOMER_CODE = ASO.FCUSTCD  ")
-            sb.AppendLine("    AND ODR.CUSTOMER_ORDER_NO = ASO.FCUSTODRNO  ")
-            sb.AppendLine("    AND ODR.CUSTOMER_ORDER_LINE_NO = ASO.FCUSTLINE  ")
-            sb.AppendLine("    AND ODR.PRE_DAILY_DELIVERY_DATE = ASO.FUSRDTE3  ")
-            sb.AppendLine("    AND ODR.ITEM_NO = ASO.FITEMNO  ")
-            sb.AppendLine(") ")
-#End If
             Try
                 Using conn As New OracleConnection(_connectionString)
                     Using cmd As New OracleCommand(sb.ToString(), conn)
@@ -146,7 +102,7 @@ Namespace OMS.Data
 
             Dim sb As New StringBuilder()
             Dim errors = ""
-#If True Then
+
             sb.AppendLine("UPDATE ORDERS ODR ")
             sb.AppendLine("SET ODR.STRA_ORDER_BACKLOG = 0, ")
             sb.AppendLine("    ODR.STATUS = 'SHIPPED', ")
@@ -154,9 +110,6 @@ Namespace OMS.Data
             sb.AppendLine("    ODR.UPDATED_AT = :p_ud, ")
             sb.AppendLine("    ODR.UPDATED_USER_ID = :p_uid, ")
             sb.AppendLine("    ODR.UPDATED_PG_ID = :p_pid ")
-            'sb.AppendLine($"    ODR.UPDATED_AT = '{ud}' , ")
-            'sb.AppendLine($"    ODR.UPDATED_USER_ID = '{uid}' , ")
-            'sb.AppendLine($"    ODR.UPDATED_PG_ID = '{pid}' ")
             sb.AppendLine("WHERE ODR.ACTIVE_FLAG = 'Y' ")
             sb.AppendLine("AND  ODR.ORDER_TYPE = 3 ")
             sb.AppendLine("AND  ODR.STATUS = 'EXPORTED' ")
@@ -169,41 +122,6 @@ Namespace OMS.Data
             sb.AppendLine("      AND ASO.FUSRDTE3 = ODR.PRE_DAILY_DELIVERY_DATE ")
             sb.AppendLine("      AND ASO.FITEMNO = ODR.ITEM_NO	")
             sb.AppendLine("    ) ")
-#Else
-            ' DEBUG 用 (更新なし)
-            sb.AppendLine("SELECT ")
-            sb.AppendLine("    -- 対象レコードのキー情報")
-            sb.AppendLine("    ODR.CUSTOMER_CODE, ")
-            sb.AppendLine("    ODR.CUSTOMER_ORDER_NO, ")
-            sb.AppendLine("    ODR.CUSTOMER_ORDER_LINE_NO, ")
-            sb.AppendLine("    ODR.PRE_DAILY_DELIVERY_DATE, ")
-            sb.AppendLine("    ODR.ITEM_NO, ")
-            sb.AppendLine("     ")
-            sb.AppendLine("    -- 抽出条件のカラム確認 ")
-            sb.AppendLine("    ODR.ACTIVE_FLAG, ")
-            sb.AppendLine("    ODR.ORDER_TYPE, ")
-            sb.AppendLine("    ODR.STATUS, ")
-            sb.AppendLine("     ")
-            sb.AppendLine("    -- 更新される予定のカラム（現在の値） ")
-            sb.AppendLine("    ODR.STRA_ORDER_BACKLOG AS CURRENT_STRA_ORDER_BACKLOG, ")
-            sb.AppendLine("    ODR.UPDATED_AT         AS CURRENT_UPDATED_AT ")
-            sb.AppendLine("FROM  ")
-            sb.AppendLine("    ORDERS ODR ")
-            sb.AppendLine("WHERE  ")
-            sb.AppendLine("    ODR.ACTIVE_FLAG = 'Y'  ")
-            sb.AppendLine("    AND ODR.ORDER_TYPE = 3  ")
-            sb.AppendLine("    AND ODR.STATUS = 'EXPORTED'  ")
-            sb.AppendLine("    AND NOT EXISTS (  ")
-            sb.AppendLine("        SELECT 1  ")
-            sb.AppendLine("        FROM A_S_ODRREMQTY ASO  ")
-            sb.AppendLine("        WHERE ASO.FIMPPATN = 1  ")
-            sb.AppendLine("          AND ASO.FCUSTCD = ODR.CUSTOMER_CODE  ")
-            sb.AppendLine("          AND ASO.FCUSTODRNO = ODR.CUSTOMER_ORDER_NO  ")
-            sb.AppendLine("          AND ASO.FCUSTLINE = ODR.CUSTOMER_ORDER_LINE_NO  ")
-            sb.AppendLine("          AND ASO.FUSRDTE3 = ODR.PRE_DAILY_DELIVERY_DATE  ")
-            sb.AppendLine("          AND ASO.FITEMNO = ODR.ITEM_NO	 ")
-            sb.AppendLine("    ) ")
-#End If
             Try
                 Using conn As New OracleConnection(_connectionString)
                     Using cmd As New OracleCommand(sb.ToString(), conn)
@@ -232,7 +150,9 @@ Namespace OMS.Data
         Public Sub UpdateOrderBackToCsv(outputPath As String)
             Dim sql As String = "
             SELECT  
-                -- 結合キーの確認 
+                -- 対象レコード 
+                ODR.ORDER_ID,
+                -- 結合キーの確認
                 ODR.CUSTOMER_CODE, 
                 ODR.CUSTOMER_ORDER_NO, 
                 ODR.CUSTOMER_ORDER_LINE_NO, 
@@ -277,43 +197,39 @@ Namespace OMS.Data
         ''' </summary>
         Public Sub UpdateOrderBackZeroToCsv(outputPath As String)
             Dim sql As String = "
-            SELECT  
-                -- 結合キーの確認 
+            SELECT 
+                -- 対象レコード 
+                ODR.ORDER_ID,
+                -- 対象レコードのキー情報
                 ODR.CUSTOMER_CODE, 
                 ODR.CUSTOMER_ORDER_NO, 
                 ODR.CUSTOMER_ORDER_LINE_NO, 
                 ODR.PRE_DAILY_DELIVERY_DATE, 
                 ODR.ITEM_NO, 
-                 
-                -- 現在の ORDERS テーブル側の値
+     
+                -- 抽出条件のカラム確認 
                 ODR.ACTIVE_FLAG, 
                 ODR.ORDER_TYPE, 
                 ODR.STATUS, 
-                 
-                -- 更新元（A_S_ODRREMQTY）側の値 
-                ASO.FCUSREQQTY AS NEW_FCUSREQQTY, 
-                ASO.FSHPQTY    AS NEW_FSHPQTY, 
-                ASO.FODRREMQTY AS NEW_FODRREMQTY 
+     
+                -- 更新される予定のカラム（現在の値） 
+                ODR.STRA_ORDER_BACKLOG AS CURRENT_STRA_ORDER_BACKLOG, 
+                ODR.UPDATED_AT         AS CURRENT_UPDATED_AT 
             FROM  
                 ORDERS ODR 
-            INNER JOIN ( 
-                SELECT  
-                    FCUSREQQTY, FSHPQTY, FODRREMQTY,  
-                    FCUSTCD, FCUSTODRNO, FCUSTLINE, FUSRDTE3, FITEMNO  
-                FROM  
-                    A_S_ODRREMQTY  
-                WHERE  
-                    FIMPPATN = 1  
-            ) ASO  
-            ON ( 
+            WHERE  
                 ODR.ACTIVE_FLAG = 'Y'  
                 AND ODR.ORDER_TYPE = 3  
                 AND ODR.STATUS = 'EXPORTED'  
-                AND ODR.CUSTOMER_CODE = ASO.FCUSTCD  
-                AND ODR.CUSTOMER_ORDER_NO = ASO.FCUSTODRNO  
-                AND ODR.CUSTOMER_ORDER_LINE_NO = ASO.FCUSTLINE  
-                AND ODR.PRE_DAILY_DELIVERY_DATE = ASO.FUSRDTE3  
-                AND ODR.ITEM_NO = ASO.FITEMNO
+                AND NOT EXISTS (  
+                    SELECT 1  
+                    FROM A_S_ODRREMQTY ASO  
+                    WHERE ASO.FIMPPATN = 1  
+                      AND ASO.FCUSTCD = ODR.CUSTOMER_CODE  
+                      AND ASO.FCUSTODRNO = ODR.CUSTOMER_ORDER_NO  
+                      AND ASO.FCUSTLINE = ODR.CUSTOMER_ORDER_LINE_NO  
+                      AND ASO.FUSRDTE3 = ODR.PRE_DAILY_DELIVERY_DATE  
+                      AND ASO.FITEMNO = ODR.ITEM_NO	 
             )"
 
             ExportSqlResultToCsv(sql, outputPath)
