@@ -1109,7 +1109,24 @@ Namespace Pages.Orders
                     '----------------------------
                     additionalparam = "ORDER BY customer_setting_id, customer_item_no, due_date "
                     Dim registerdOrders = OrdersStageRow.ToOrdersRow(reps.ToClass(reps.GetRegisteredOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, idSelectList, additionalparam)))
+#If False Then
+                    ' 登録対象 内示
+                    Dim registerOrdersF As List(Of OrdersRow) = registerdOrders.Where(Function(x) x.DemandStatus = "F").ToList()
+                    ' 登録対象 確定/納入指示 新規もしくは打切
+                    Dim registerOrdersO As List(Of OrdersRow) = registerdOrders.Where(Function(x) x.DemandStatus = "O" And (x.InfoType = "I" Or x.InfoType = "N")).ToList()
+                    ' 上書き対象 確定/納入指示 変更 もしくは 取消
+                    Dim registerOrdersOUpdate As List(Of OrdersRow) = registerdOrders.Where(Function(x) x.DemandStatus = "O" And (x.InfoType = "U" Or x.InfoType = "D")).ToList()
+
+                    ' 追加 内示/確定/納入指示 新規もしくは打切
+                    errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerOrdersF))
+                    errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerOrdersO))
+
+                    ' 削除して追加
+                    repo.DeleteProdPlanByOrderIds(conn, tran, registerOrdersOUpdate)
+                    errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerOrdersOUpdate))
+#Else
                     errors.Add(repo.InsertRange(conn, tran, OrderRepository.OrdersTable.ProductPlan, registerdOrders))
+#End If
                     '#If DEBUG Then
                     '                ' #### DEBUG
                     '                tran.Commit()

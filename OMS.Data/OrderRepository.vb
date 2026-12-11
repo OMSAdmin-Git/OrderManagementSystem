@@ -627,6 +627,53 @@ Namespace OMS.Data
 
         End Function
         ''' <summary>
+        ''' Orders Table から OrderId のリストに基づいて PROD_PLAN のレコードを削除する
+        ''' </summary>
+        ''' <param name="conn"></param>
+        ''' <param name="tran"></param>
+        ''' <param name="registerOrdersOUpdate"></param>
+        ''' <returns></returns>
+        Public Function DeleteProdPlanByOrderIds(ByVal conn As OracleConnection, ByVal tran As OracleTransaction, ByVal registerOrdersOUpdate As List(Of OrdersRow)) As Integer
+
+            ' 対象リストが空の場合は何もしない
+            If registerOrdersOUpdate Is Nothing OrElse registerOrdersOUpdate.Count = 0 Then
+                Return 0
+            End If
+
+            ' OrderIDの重複を除外してリスト化
+            Dim orderIds As List(Of Long?) = registerOrdersOUpdate.Select(Function(r) r.OrderId).Distinct().ToList()
+
+            Dim totalDeletedCount As Integer = 0
+            ' OracleのIN句の上限（1,000件）対策として分割サイズを指定
+            Const batchSize As Integer = 1000
+
+            For i As Integer = 0 To orderIds.Count - 1 Step batchSize
+                Dim batchIds = orderIds.Skip(i).Take(batchSize).ToList()
+
+                Using cmd As New OracleCommand()
+                    cmd.Connection = conn
+                    cmd.Transaction = tran
+                    cmd.BindByName = True
+
+                    ' バインド変数名（:p_id_0, :p_id_1 ...）を動的に生成
+                    Dim paramNames As New List(Of String)()
+                    For j As Integer = 0 To batchIds.Count - 1
+                        Dim paramName As String = $":p_id_{j}"
+                        paramNames.Add(paramName)
+                        ' ※OrderIDの型に合わせてOracleDbTypeを変更してください（例: Int64, Int32, Varchar2）
+                        cmd.Parameters.Add(paramName, OracleDbType.Int64).Value = batchIds(j)
+                    Next
+
+                    cmd.CommandText = $"DELETE FROM PROD_PLAN WHERE PROD_PLAN_ID IN ({String.Join(", ", paramNames)})"
+
+                    totalDeletedCount += cmd.ExecuteNonQuery()
+                End Using
+            Next
+
+            Return totalDeletedCount
+        End Function
+
+        ''' <summary>
         ''' 一括 Update できる場合
         ''' </summary>
         ''' <param name="tran"></param>
