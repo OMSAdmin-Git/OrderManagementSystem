@@ -3457,6 +3457,82 @@ Namespace OMS.Data
             End Using
 
         End Sub
+        '''' <summary>
+        '''' 12/14 現状 必要ない
+        '''' Orders_stage テーブルの InfoType を更新する (Orders テーブルに存在する CustomerOrderNumber に基づいて "U" または "I" に設定)
+        '''' </summary>
+        '''' <param name="tran"></param>
+        '''' <param name="rowsForTemp2"></param>
+        'Public Sub UpdateOrderStageInfoType(ByVal tran As OracleTransaction, rowsForTemp2 As List(Of OrdersStageRow))
+        '    ' 1. InfoType が Null (Nothing または 空文字) の対象レコードを抽出
+        '    Dim targetRows = rowsForTemp2.Where(Function(r) String.IsNullOrEmpty(r.InfoType)).ToList()
+
+        '    ' 対象が0件なら処理を終了
+        '    If targetRows.Count = 0 Then
+        '        Return
+        '    End If
+
+        '    'Using conn As New OracleConnection(connectionString)
+        '    'conn.Open()
+        '    'Using tran As OracleTransaction = conn.BeginTransaction()
+        '    Try
+        '        ' 2. Orders テーブルに存在する CustomerOrderNumber を一括取得
+        '        ' (空文字やNothingを除外して重複をなくす)
+        '        Dim orderNumbers = targetRows _
+        '            .Select(Function(r) r.CustomerOrderNo) _
+        '            .Where(Function(num) Not String.IsNullOrEmpty(num)) _
+        '            .Distinct() _
+        '            .ToList()
+
+        '        Dim existingOrderNumbers As New HashSet(Of String)()
+
+        '        If orderNumbers.Count > 0 Then
+        '            ' IN句用のバインド変数名を動的に生成 (:p0, :p1, ...)
+        '            Dim paramNames = orderNumbers.Select(Function(val, idx) $":p{idx}").ToList()
+        '            Dim selectSql As String = $"SELECT DISTINCT CUSTOMER_ORDER_NO FROM ORDERS WHERE CUSTOMER_ORDER_NO IN ({String.Join(",", paramNames)})"
+        '            Using selectCmd As New OracleCommand(selectSql, tran.Connection) With {.BindByName = True}
+        '                For i As Integer = 0 To orderNumbers.Count - 1
+        '                    selectCmd.Parameters.Add(paramNames(i), OracleDbType.Varchar2).Value = orderNumbers(i)
+        '                Next
+
+        '                Using reader As OracleDataReader = selectCmd.ExecuteReader()
+        '                    While reader.Read()
+        '                        If Not reader.IsDBNull(0) Then
+        '                            existingOrderNumbers.Add(reader.GetString(0))
+        '                        End If
+        '                    End While
+        '                End Using
+        '            End Using
+        '        End If
+
+        '        ' 3. Orders_stage テーブルの info_type を更新
+        '        Dim updateSql As String = "UPDATE ORDERS_STAGE SET INFO_TYPE = :p_info_type WHERE STAGE_ID = :p_stage_id"
+
+        '        Using updateCmd As New OracleCommand(updateSql, tran.Connection) With {.BindByName = True}
+        '            Dim pInfoType = updateCmd.Parameters.Add(":p_info_type", OracleDbType.Varchar2, 1)
+        '            Dim pStageId = updateCmd.Parameters.Add(":p_stage_id", OracleDbType.Int64) ' ※STAGE_IDの型に合わせて調整してください
+
+        '            For Each row In targetRows
+        '                ' Ordersテーブルに一致する番号があれば "U"、なければ "I"
+        '                Dim newInfoType As String = If(Not String.IsNullOrEmpty(row.CustomerOrderNo) AndAlso existingOrderNumbers.Contains(row.CustomerOrderNo), "U", "I")
+
+        '                pInfoType.Value = newInfoType
+        '                pStageId.Value = row.OrderId
+        '                updateCmd.ExecuteNonQuery()
+
+        '                ' メモリ上のリスト(rowsForTemp2)の値も同期させておく場合
+        '                row.InfoType = newInfoType
+        '            Next
+        '        End Using
+
+        '        'tran.Commit()
+        '    Catch ex As Exception
+        '        'tran.Rollback()
+        '        Throw
+        '    End Try
+        '    'End Using
+        '    'End Using
+        'End Sub
 
         ''' <summary>
         ''' 取消処理    今回取込データのINFO_TYPE='D'取消 を'PROCESSED'加工済データに更新する※ACTIVE_FLAGはそのまま

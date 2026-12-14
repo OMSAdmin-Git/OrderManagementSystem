@@ -4325,7 +4325,7 @@ Namespace OMS.Data
                         End If
                     End If
                     '--------------------------------
-                    '確定 新規
+                    '確定 新規 info_type null の場合 ここで "I"
                     '--------------------------------
                     _oderStageRepo.UpdateKakuteiNewOrders(tran, impfilestageId)
 
