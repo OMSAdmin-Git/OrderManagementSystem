@@ -264,7 +264,7 @@ Namespace Pages.Orders
             ' 2026/12/04 スコープ移動
             Dim customerCode As Integer
             '取込ファイル保持用
-            Dim TorikomiFile As String
+            Dim TorikomiFile As String = ""
             Dim suzukiSuccess As Boolean = False
 
             If errors.Count = 0 Then
