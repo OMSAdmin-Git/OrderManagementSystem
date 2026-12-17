@@ -290,10 +290,13 @@ Namespace Pages.Orders
                                 Dim cal = New CalenderRepository(Utils.GetConnectionString())
 
                                 Dim ssd = shipScheduledDate.Value
-                                Dim shipDate = cal.AddWorkingDays(conn, tran, calType, ssd, assortLeadTime)
-                                Dim dueDate = cal.AddWorkingDays(conn, tran, calType, shipDate, transferLeadTime)
+                                'Dim shipDate = cal.AddWorkingDays(conn, tran, calType, ssd, assortLeadTime)
+                                Dim shipDate = cal.AddWorkingDays2(calType, ssd, assortLeadTime)
+                                'Dim dueDate = cal.AddWorkingDays(conn, tran, calType, shipDate, transferLeadTime)
+                                Dim dueDate = cal.AddWorkingDays2(calType, shipDate, transferLeadTime)
                                 ' ### DEBUG ###
-                                Dim dueDate2 = cal.AddWorkingDays(conn, tran, calType, ssd, transferLeadTime + assortLeadTime)
+                                'Dim dueDate2 = cal.AddWorkingDays(conn, tran, calType, ssd, transferLeadTime + assortLeadTime)
+                                Dim dueDate2 = cal.AddWorkingDays2(calType, ssd, transferLeadTime + assortLeadTime)
                                 If (dueDate <> dueDate2) Then
                                     Dim err = "想定外エラー"
                                 End If

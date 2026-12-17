@@ -1,11 +1,12 @@
-﻿Imports System.IO
+﻿Imports System.Configuration
+Imports System.Globalization
+Imports System.IO
+Imports System.Windows.Forms
+Imports System.Xml.Linq
 Imports OMS.Common
 Imports OMS.Data
 Imports Oracle.ManagedDataAccess
 Imports Oracle.ManagedDataAccess.Client
-Imports System.Windows.Forms
-Imports System.Xml.Linq
-Imports System.Configuration
 
 Module StraOrderBacklogUpdate
 
@@ -94,6 +95,9 @@ Module StraOrderBacklogUpdate
                 Throw New Exception("Update Error")
             End If
 
+            ' 履歴 削除 (1か月)
+            DeleteExpiredFiles(logPath, 30)
+
         Catch ex As Exception
             errors.Add(ex.Message)
             Dim ms As String = String.Join(vbCrLf, errors.Where(Function(x) x <> ""))
@@ -104,5 +108,44 @@ Module StraOrderBacklogUpdate
         Return rt
 
     End Function
+    ''' <summary>
+    ''' Log 削除
+    ''' </summary>
+    ''' <param name="targetFolder"></param>
+    ''' <param name="retentionDays"></param>
+    Public Sub DeleteExpiredFiles(targetFolder As String, retentionDays As Integer)
+        ' フォルダが存在しない場合は処理を終了
+        If Not Directory.Exists(targetFolder) Then
+            Return
+        End If
 
+        ' 基準となる日時を計算（現在日時から指定日数を引いた日時）
+        Dim thresholdDate As DateTime = DateTime.Now.AddDays(-retentionDays)
+
+        ' 対象フォルダ内のCSVファイルを取得（※全ファイル対象にする場合は "*.csv" を "*.*" に変更）
+        Dim files As String() = Directory.GetFiles(targetFolder, "*.csv")
+
+        For Each filePath As String In files
+            Dim fileName As String = Path.GetFileName(filePath)
+
+            ' ファイル名が12文字以上あるか確認
+            If fileName.Length >= 12 Then
+                ' 先頭12文字（yyyyMMddHHmm）を切り出し
+                Dim datePrefix As String = fileName.Substring(0, 12)
+                Dim fileDate As DateTime
+
+                ' 日付として正しく変換できるかチェック
+                If DateTime.TryParseExact(datePrefix, "yyyyMMddHHmm", CultureInfo.InvariantCulture, DateTimeStyles.None, fileDate) Then
+                    ' 基準日時より古い場合は削除
+                    If fileDate < thresholdDate Then
+                        Try
+                            File.Delete(filePath)
+                        Catch ex As Exception
+                            ' ファイルが使用中などのエラーハンドリング（必要に応じてログ出力）
+                        End Try
+                    End If
+                End If
+            End If
+        Next
+    End Sub
 End Module

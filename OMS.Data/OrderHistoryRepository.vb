@@ -79,6 +79,7 @@ Namespace OMS.Data
             Dim errorMessage As String = ""
             If records Is Nothing Then Return errorMessage
             Try
+#If CalenderType Then
                 Dim sb As New StringBuilder()
                 sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
                 sb.AppendLine($" {GetIdName(type)}, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, ")
@@ -92,6 +93,22 @@ Namespace OMS.Data
                 sb.AppendLine("  reconcile_type, imp_run_id, status, active_flag, ")
                 sb.AppendLine("  created_at, created_user_id, created_pg_id, ")
                 sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
+                sb.AppendLine("  calender_type, expiry_date,  ")
+#Else
+                Dim sb As New StringBuilder()
+                sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
+                sb.AppendLine($" {GetIdName(type)}, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, ")
+                sb.AppendLine("  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, ")
+                sb.AppendLine("  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, ")
+                sb.AppendLine("  product_code, billing_standard, ship_process_type, delivery_instr_flag, ")
+                sb.AppendLine("  order_no, remarks, delivery_code, total_ship_qty, ship_date, ")
+                sb.AppendLine("  transport_method, ship_plan_date, customer_order_line_no, ")
+                sb.AppendLine("  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, ")
+                sb.AppendLine("  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, ")
+                sb.AppendLine("  reconcile_type, imp_run_id, status, active_flag, ")
+                sb.AppendLine("  created_at, created_user_id, created_pg_id, ")
+                sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
+#End If
                 If (type = OrdersTable.Orders) Then
                     ' order_stage
                     sb.AppendLine(" stra_order_qty, stra_ship_qty, stra_order_backlog, ")
@@ -110,6 +127,7 @@ Namespace OMS.Data
                     sb.AppendLine(" , delivery_type, production_month_type ")
                 End If
                 sb.AppendLine(" ) VALUES (")
+#If CalenderType Then
                 sb.AppendLine("  :p_order_id, :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, ")
                 sb.AppendLine("  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, ")
                 sb.AppendLine("  :p_demand_qty, :p_demand_unit, :p_currency_code, :p_ship_stock_location, :p_company_id, ")
@@ -121,7 +139,20 @@ Namespace OMS.Data
                 sb.AppendLine("  :p_reconcile_type, :p_imp_run_id, :p_status, :p_active_flag, ")
                 sb.AppendLine("  :p_created_at, :p_created_user_id, :p_created_pg_id, ")
                 sb.AppendLine("  :p_updated_at, :p_updated_user_id, :p_updated_pg_id, ")
-
+                sb.AppendLine("  :p_calender_type, :p_expiry_date, ")
+#Else
+                sb.AppendLine("  :p_order_id, :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, ")
+                sb.AppendLine("  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, ")
+                sb.AppendLine("  :p_demand_qty, :p_demand_unit, :p_currency_code, :p_ship_stock_location, :p_company_id, ")
+                sb.AppendLine("  :p_product_code, :p_billing_standard, :p_ship_process_type, :p_delivery_instr_flag, ")
+                sb.AppendLine("  :p_order_no, :p_remarks, :p_delivery_code, :p_total_ship_qty, :p_ship_date, ")
+                sb.AppendLine("  :p_transport_method, :p_ship_plan_date, :p_customer_order_line_no, ")
+                sb.AppendLine("  :p_pre_daily_order_qty, :p_pre_daily_delivery_date, :p_imp_file_id, ")
+                sb.AppendLine("  :p_order_type, :p_prorated_type, :p_customer_info_type, :p_info_type, :p_self_fcst_flag, :p_self_fcst_delete_flag, ")
+                sb.AppendLine("  :p_reconcile_type, :p_imp_run_id, :p_status, :p_active_flag, ")
+                sb.AppendLine("  :p_created_at, :p_created_user_id, :p_created_pg_id, ")
+                sb.AppendLine("  :p_updated_at, :p_updated_user_id, :p_updated_pg_id, ")
+#End If
                 If (type = OrdersTable.Orders) Then
                     ' order_stage
                     sb.AppendLine(" :p_stra_order_qty, :p_stra_ship_qty, :p_stra_order_backlog, ")
@@ -214,7 +245,10 @@ Namespace OMS.Data
                         cmd.Parameters.Add(":p_updated_at", OracleDbType.Date).Value = r.UpdatedAt
                         cmd.Parameters.Add(":p_updated_user_id", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.UpdatedUserId, 9)
                         cmd.Parameters.Add(":p_updated_pg_id", OracleDbType.Varchar2, 150).Value = SafeVarchar(r.UpdatedPgId, 150)
-
+#If CalenderType Then
+                        cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
+                        cmd.Parameters.Add(":p_expiry_date", OracleDbType.Date).Value = r.ExpiryDate
+#End If
                         ' Pharse2
                         If (type = OrdersTable.Orders) Then
                             cmd.Parameters.Add(":p_stra_order_qty", OracleDbType.Decimal).Value = r.StraOrderQty
@@ -981,6 +1015,9 @@ Namespace OMS.Data
             osr.ImpRunId = dt.Field(Of Long)("imp_run_id")
             osr.Status = dt.Field(Of String)("status")
             osr.ActiveFlag = dt.Field(Of String)("active_flag")
+#If CalenderType Then
+            osr.CalenderType = dt.Field(Of String)("calender_type")
+#End If
             ' ====== 数値系 ======
             osr.DemandQty = dt.Field(Of Long?)("demand_qty")
             osr.TotalShipQty = If(dt.Field(Of Decimal?)("total_ship_qty"), 0)
@@ -999,7 +1036,7 @@ Namespace OMS.Data
                 'osr.StraOrderQty = dt.Field(Of Decimal?)("stra_order_qty")
                 osr.StraShipQty = If(dt.Field(Of Decimal?)("stra_ship_qty"), 0)
                 'osr.StraShipQty = dt.Field(Of Decimal?)("stra_ship_qty")
-                osr.StraOrderBacklog = If(dt.Field(Of Decimal?)("stra_order_backlog"),0)
+                osr.StraOrderBacklog = If(dt.Field(Of Decimal?)("stra_order_backlog"), 0)
                 'osr.StraOrderBacklog = dt.Field(Of Decimal?)("stra_order_backlog")
                 osr.DeliveryType = dt.Field(Of String)("delivery_type")
                 osr.ProductionMonthType = dt.Field(Of String)("production_month_type")
@@ -1011,6 +1048,9 @@ Namespace OMS.Data
             osr.ShipDate = dt.Field(Of Date?)("ship_date")
             osr.ShipPlanDate = dt.Field(Of Date?)("ship_plan_date")
             osr.PreDailyDeliveryDate = dt.Field(Of Date?)("pre_daily_delivery_date")
+#If CalenderType Then
+            osr.ExpiryDate = dt.Field(Of Date?)("expiry_date")
+#End If
             ' 監査系
             osr.CreatedAt = dt.Field(Of DateTime?)("created_at")
             osr.CreatedUserId = dt.Field(Of String)("created_user_id")
@@ -1227,7 +1267,9 @@ Namespace OMS.Data
         Public Property ImpRunId As Long                      ' IMP_RUN_ID NUMBER(10,0)
         Public Property Status As String                        ' STATUS VARCHAR2(20)
         Public Property ActiveFlag As String                    ' ACTIVE_FLAG CHAR(1)
-
+#If CalenderType Then
+        Public Property CalenderType As String                  ' CALENDER_TYPE VARCHAR2(9)
+#End If
         ' ====== 数値系 ======
         Public Property DemandQty As Long?                      ' DEMAND_QTY NUMBER(10,0)
         Public Property TotalShipQty As Decimal?                ' TOTAL_SHIP_QTY NUMBER(18,6)
@@ -1247,8 +1289,10 @@ Namespace OMS.Data
         Public Property ShipScheduledDate As Date?              ' SHIP_SCHEDULED_DATE DATE
         Public Property ShipDate As Date?                       ' SHIP_DATE DATE
         Public Property ShipPlanDate As Date?                   ' SHIP_PLAN_DATE DATE
-        Public Property PreDailyDeliveryDate As Date           ' PRE_DAILY_DELIVERY_DATE DATE
-
+        Public Property PreDailyDeliveryDate As Date            ' PRE_DAILY_DELIVERY_DATE DATE
+#If CalenderType Then
+        Public Property ExpiryDate As Date?                     ' EXPIRY_DATE DATE
+#End If
         ' 監査系
         Public Property CreatedAt As DateTime                   ' CREATED_AT
         Public Property CreatedUserId As String                 ' CREATED_USER_ID

@@ -1038,7 +1038,7 @@ Namespace Pages.Orders
                             Next
                         End If
                     End If
-                    ' 1046 以降の 削除は ここに入れて 1取引先(CustomerSettingID)ずつ消した方が 良い 2026/12/07 
+                    ' 1046行 以降の 削除は ここに入れて 1取引先(CustomerSettingID)ずつ消した方が 良い 2026/12/07 
                 Next
 
                 ' Customer Setting ID リスト重複をまとめる
@@ -1062,7 +1062,7 @@ Namespace Pages.Orders
                             'errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
                         Else
                             ' 通常の内示
-                            additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 "
+                            additionalparam = "AND active_flag = 'Y'  AND demand_status = 'F' AND order_type = 1 AND status <> 'POST_PLAN_DUE_SET' "
                             errors.Add(repo.DeleteRegisteredOrders(conn, tran, OrderRepository.OrdersTable.ProductPlan, idSelectList, additionalparam))
                         End If
                     End If
@@ -1110,6 +1110,7 @@ Namespace Pages.Orders
                     additionalparam = "ORDER BY customer_setting_id, customer_item_no, due_date "
                     Dim registerdOrders = OrdersStageRow.ToOrdersRow(reps.ToClass(reps.GetRegisteredOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, idSelectList, additionalparam)))
 #If False Then
+                    ' 2026/12/11 この修正部分がなくても 正常に動作する、修正履歴を念のために残す
                     ' 登録対象 内示
                     Dim registerOrdersF As List(Of OrdersRow) = registerdOrders.Where(Function(x) x.DemandStatus = "F").ToList()
                     ' 登録対象 確定/納入指示 新規もしくは打切

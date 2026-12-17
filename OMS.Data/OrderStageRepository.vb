@@ -223,6 +223,26 @@ Namespace OMS.Data
             Dim errorMessage As String = ""
             If records Is Nothing Then Return errorMessage
             Try
+#If CalenderType Then
+                Dim sb As New StringBuilder()
+                sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
+                sb.AppendLine($"  {GetIdName(type)}, ")
+                sb.AppendLine("  customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, ")
+                sb.AppendLine("  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, ")
+                sb.AppendLine("  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, ")
+                sb.AppendLine("  product_code, billing_standard, ship_process_type, delivery_instr_flag, ")
+                sb.AppendLine("  order_no, remarks, delivery_code, ")
+                sb.AppendLine("  ship_date, ")
+                sb.AppendLine("  transport_method, ship_plan_date, customer_order_line_no, ")
+                sb.AppendLine("  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, ")
+                sb.AppendLine("  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, ")
+                sb.AppendLine("  reconcile_type, imp_run_id, status, active_flag, ")
+                sb.AppendLine("  created_at, created_user_id, created_pg_id, ")
+                sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
+                sb.AppendLine("  order_time, sales_unit_price, usage_location, production_category, ")
+                sb.AppendLine("  container_no, order_reason, customer_lot_no, ")
+                sb.AppendLine("  calender_type, expiry_date  ")
+#Else
                 Dim sb As New StringBuilder()
                 sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
                 sb.AppendLine($"  {GetIdName(type)}, ")
@@ -240,7 +260,7 @@ Namespace OMS.Data
                 sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
                 sb.AppendLine("  order_time, sales_unit_price, usage_location, production_category, ")
                 sb.AppendLine("  container_no, order_reason, customer_lot_no ")
-
+#End If
                 If (type = OrdersTable.Orders) Then
                     sb.AppendLine(",  stra_order_qty, stra_ship_qty, stra_order_backlog, ")
 
@@ -248,6 +268,26 @@ Namespace OMS.Data
                     sb.AppendLine(" target_reference_date_type, target_reference_date, info_type_code, ")
                     sb.AppendLine(" delivery_type, production_month_type ")
                 End If
+#If CalenderType Then
+                sb.AppendLine(") VALUES (")
+                sb.AppendLine("  :p_order_id, ")
+                sb.AppendLine("  :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, ")
+                sb.AppendLine("  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, ")
+                sb.AppendLine("  :p_demand_qty, :p_demand_unit, :p_currency_code, :p_ship_stock_location, :p_company_id, ")
+                sb.AppendLine("  :p_product_code, :p_billing_standard, :p_ship_process_type, :p_delivery_instr_flag, ")
+                sb.AppendLine("  :p_order_no, :p_remarks, :p_delivery_code, ")
+                sb.AppendLine("  :p_ship_date, ")
+                sb.AppendLine("  :p_transport_method, :p_ship_plan_date, :p_customer_order_line_no, ")
+                sb.AppendLine("  :p_pre_daily_order_qty, :p_pre_daily_delivery_date, :p_imp_file_id, ")
+                sb.AppendLine("  :p_order_type, :p_prorated_type, :p_customer_info_type, :p_info_type, :p_self_fcst_flag, :p_self_fcst_delete_flag,")
+                sb.AppendLine("  :p_reconcile_type, :p_imp_run_id, :p_status, :p_active_flag, ")
+                sb.AppendLine("  :p_created_at, :p_created_user_id, :p_created_pg_id, ")
+                sb.AppendLine("  :p_updated_at, :p_updated_user_id, :p_updated_pg_id, ")
+
+                sb.AppendLine("  :p_order_time, :p_sales_unit_price, :p_usage_location, :p_production_category, ")
+                sb.AppendLine("  :p_container_no, :p_order_reason, :p_customer_lot_no, ")
+                sb.AppendLine("  :p_calender_type, :p_expiry_date ")
+#Else
                 sb.AppendLine(") VALUES (")
                 sb.AppendLine("  :p_order_id, ")
                 sb.AppendLine("  :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, ")
@@ -265,6 +305,7 @@ Namespace OMS.Data
 
                 sb.AppendLine("  :p_order_time, :p_sales_unit_price, :p_usage_location, :p_production_category, ")
                 sb.AppendLine("  :p_container_no, :p_order_reason, :p_customer_lot_no ")
+#End If
                 If (type = OrdersTable.Orders) Then
                     sb.AppendLine(",  :p_stra_order_qty, :p_stra_ship_qty, :p_stra_order_backlog, ")
 
@@ -352,6 +393,10 @@ Namespace OMS.Data
                         cmd.Parameters.Add(":p_container_no", OracleDbType.Varchar2, 45).Value = SafeVarchar(r.ContainerNo, 45)
                         cmd.Parameters.Add(":p_order_reason", OracleDbType.Varchar2, 45).Value = SafeVarchar(r.OrderReason, 45)
                         cmd.Parameters.Add(":p_customer_lot_no", OracleDbType.Varchar2, 45).Value = SafeVarchar(r.CustomerLotNo, 45)
+#If CalenderType Then
+                        cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
+                        cmd.Parameters.Add(":p_expiry_date", OracleDbType.Date).Value = r.ExpiryDate
+#End If
                         ' Pharse2
                         If (type = OrdersTable.Orders) Then
                             cmd.Parameters.Add(":p_stra_order_qty", OracleDbType.Decimal).Value = r.StraOrderQty
@@ -1242,6 +1287,9 @@ Namespace OMS.Data
             'osr.ImpRunId = dt.Field(Of Long)("imp_run_id")
             osr.Status = dt.Field(Of String)("status")
             osr.ActiveFlag = dt.Field(Of String)("active_flag")
+#If CalenderType Then
+            osr.CalenderType = dt.Field(Of String)("calender_type")
+#End If
             ' ====== 数値系 ======
             osr.DemandQty = If(dt.Field(Of Long?)("demand_qty"), 0)
             'osr.DemandQty = dt.Field(Of Long?)("demand_qty")
@@ -1294,6 +1342,9 @@ Namespace OMS.Data
             osr.ShipDate = dt.Field(Of Date?)("ship_date")
             osr.ShipPlanDate = dt.Field(Of Date?)("ship_plan_date")
             osr.PreDailyDeliveryDate = dt.Field(Of Date?)("pre_daily_delivery_date")
+#If CalenderType Then
+            osr.ExpiryDate = dt.Field(Of Date?)("expiry_date")
+#End If
             ' 監査系
             osr.CreatedAt = dt.Field(Of DateTime?)("created_at")
             osr.CreatedUserId = dt.Field(Of String)("created_user_id")
@@ -2711,6 +2762,52 @@ Namespace OMS.Data
             ' 実行
             Dim insertCount As Integer = 0
 
+#If CalenderType Then
+            Const sql As String =
+                        "INSERT INTO orders_stage (" &
+                        "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                        "  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, " &
+                        "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                        "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                        "  order_no, remarks, delivery_code, " &
+                        "  total_ship_qty, " &
+                        "  ship_date, " &
+                        "  transport_method, ship_plan_date, customer_order_line_no, " &
+                        "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_stage_id, imp_file_id, " &
+                        "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                        "  reconcile_type, imp_run_id, status, active_flag, " &
+                        "  created_at, created_user_id, created_pg_id, " &
+                        "  updated_at, updated_user_id, updated_pg_id, " &
+                        "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                        "  delivery_time, container_capacity, initial_flag, " &
+                        "  target_reference_date_type, target_reference_date, info_type_code, " &
+                        "  order_time, sales_unit_price, usage_location, production_category, " &
+                        "  container_no, order_reason, customer_lot_no, " &
+                        "  delivery_type, production_month_type, " &
+                        "  calender_type, expiry_date " &
+                        ") VALUES (" &
+                        "  :p_order_id, :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, " &
+                        "  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, " &
+                        "  :p_demand_qty, :p_demand_unit, :p_currency_code, :p_ship_stock_location, :p_company_id, " &
+                        "  :p_product_code, :p_billing_standard, :p_ship_process_type, :p_delivery_instr_flag, " &
+                        "  :p_order_no, :p_remarks, :p_delivery_code, " &
+                        "  :p_total_ship_qty, " &
+                        "  :p_ship_date, " &
+                        "  :p_transport_method, :p_ship_plan_date, :p_customer_order_line_no, " &
+                        "  :p_pre_daily_order_qty, :p_pre_daily_delivery_date, :p_imp_file_stage_id, :p_imp_file_id, " &
+                        "  :p_order_type, :p_prorated_type, :p_customer_info_type, :p_info_type, :p_self_fcst_flag, :p_self_fcst_delete_flag, " &
+                        "  :p_reconcile_type, :p_imp_run_id, :p_status, :p_active_flag, " &
+                        "  :p_created_at, :p_created_user_id, :p_created_pg_id, " &
+                        "  :p_updated_at, :p_updated_user_id, :p_updated_pg_id, " &
+                        "  :p_stra_order_qty, :p_stra_ship_qty, :p_stra_order_backlog, " &
+                        "  :p_delivery_time, :p_container_capacity, :p_initial_flag, " &
+                        "  :p_target_reference_date_type, :p_target_reference_date, :p_info_type_code, " &
+                        "  :p_order_time, :p_sales_unit_price, :p_usage_location, :p_production_category, " &
+                        "  :p_container_no, :p_order_reason, :p_customer_lot_no, " &
+                        "  :p_delivery_type, :p_production_month_type, " &
+                        "  :p_calender_type, :p_expiry_date " &
+                        ")"
+#Else
             Const sql As String =
                         "INSERT INTO orders_stage (" &
                         "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
@@ -2753,6 +2850,7 @@ Namespace OMS.Data
                         "  :p_container_no, :p_order_reason, :p_customer_lot_no, " &
                         "  :p_delivery_type, :p_production_month_type " &
                         ")"
+#End If
             Using cmd As New OracleCommand(sql, tran.Connection)
                 cmd.Transaction = tran
                 cmd.BindByName = True
@@ -2854,7 +2952,10 @@ Namespace OMS.Data
 
                     cmd.Parameters.Add(":p_delivery_type", OracleDbType.Varchar2, 5).Value = SafeVarchar(r.DeliveryType, 5)
                     cmd.Parameters.Add(":p_production_month_type", OracleDbType.Varchar2, 1).Value = SafeVarchar(r.ProductionMonthType, 1)
-
+#If CalenderType Then
+                    cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
+                    cmd.Parameters.Add(":p_expiry_datet", OracleDbType.Date).Value = r.ExpiryDate
+#End If
                     cmd.ExecuteNonQuery()
                 Next
 
@@ -2876,7 +2977,55 @@ Namespace OMS.Data
             If CustomerSettingId <= 0 Then
                 Return
             End If
-
+#If CalenderType Then
+            Const sql As String =
+                "INSERT INTO orders_stage (" &
+                "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                "  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, " &
+                "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                "  order_no, remarks, delivery_code, total_ship_qty, ship_date, transport_method, " &
+                "  ship_plan_date, customer_order_line_no, " &
+                "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, " &
+                "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                "  reconcile_type, imp_run_id, status, active_flag, " &
+                "  created_at, created_user_id, created_pg_id, " &
+                "  updated_at, updated_user_id, updated_pg_id, " &
+                "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                "  delivery_time, container_capacity, initial_flag, " &
+                "  target_reference_date_type, target_reference_date, info_type_code, " &
+                "  order_time, sales_unit_price, usage_location, " &
+                "  production_category, container_no, order_reason,customer_lot_no, " &
+                "  delivery_type, production_month_type, " &
+                "  calender_type, expiry_date " &
+                ") SELECT " &
+                "  o.order_id, o.customer_setting_id, o.customer_code, o.billing_to, o.customer_order_no, o.demand_status, o.ship_to, " &
+                "  o.order_date, o.due_date, o.ship_scheduled_date, o.customer_item_no, o.item_no, " &
+                "  o.demand_qty, o.demand_unit, o.currency_code, o.ship_stock_location, o.company_id, " &
+                "  o.product_code, o.billing_standard, o.ship_process_type, o.delivery_instr_flag, " &
+                "  o.order_no, o.remarks, o.delivery_code, o.total_ship_qty, o.ship_date, o.transport_method, " &
+                "  o.ship_plan_date, o.customer_order_line_no, " &
+                "  o.pre_daily_order_qty, o.pre_daily_delivery_date, o.imp_file_id, " &
+                "  o.order_type, o.prorated_type, o.customer_info_type, o.info_type, o.self_fcst_flag, o.self_fcst_delete_flag, " &
+                "  o.reconcile_type, o.imp_run_id, o.status, o.active_flag, " &
+                "  o.created_at, o.created_user_id, o.created_pg_id, " &
+                "  o.updated_at, o.updated_user_id, o.updated_pg_id, " &
+                "  o.stra_order_qty, o.stra_ship_qty, o.stra_order_backlog, " &
+                "  o.delivery_time, o.container_capacity, o.initial_flag, " &
+                "  o.target_reference_date_type, o.target_reference_date, o.info_type_code, " &
+                "  o.order_time, o.sales_unit_price, o.usage_location, " &
+                "  o.production_category, o.container_no, o.order_reason,o.customer_lot_no, " &
+                "  o.delivery_type, o.production_month_type, " &
+                "  o.calender_type, o.expiry_date " &
+                "  FROM orders o " &
+                "  WHERE o.customer_setting_id = :p_customer_setting_id " &
+                "  AND o.order_type IN (1,2) " &
+                "  AND o.active_flag = 'Y' " &
+                "  AND NOT EXISTS ( " &
+                "    SELECT 1 FROM orders_stage os " &
+                "    WHERE os.order_id = o.order_id " &
+                "  ) "
+#Else
             Const sql As String =
                 "INSERT INTO orders_stage (" &
                 "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
@@ -2922,7 +3071,7 @@ Namespace OMS.Data
                 "    SELECT 1 FROM orders_stage os " &
                 "    WHERE os.order_id = o.order_id " &
                 "  ) "
-
+#End If
             Using cmd As New OracleCommand(sql, tran.Connection)
                 cmd.Transaction = tran
                 cmd.BindByName = True
@@ -6531,6 +6680,52 @@ Namespace OMS.Data
             '            "  AND status = 'PROCESSED' " &
             '            "  AND order_id IS NULL " &
             '            "  AND active_flag = 'Y' "
+#If CalenderType Then
+            Const sql As String =
+                        "INSERT INTO orders (" &
+                        "  customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                        "  order_date, due_date, customer_item_no, item_no, " &
+                        "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                        "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                        "  remarks, delivery_code, total_ship_qty, transport_method, " &
+                        "  customer_order_line_no, " &
+                        "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, " &
+                        "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                        "  reconcile_type, imp_run_id, status, active_flag, " &
+                        "  created_at, created_user_id, created_pg_id, " &
+                        "  updated_at, updated_user_id, updated_pg_id, " &
+                        "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                        "  order_time, sales_unit_price, delivery_time, " &
+                        "  usage_location, production_category, container_no, " &
+                        "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
+                        "  target_reference_date_type, target_reference_date, info_type_code, " &
+                        "  delivery_type, production_month_type, " &
+                        "  calender_type, expiry_date " &
+                        ") SELECT " &
+                        "  customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                        "  order_date, due_date, customer_item_no, item_no, " &
+                        "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                        "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                        "  remarks, delivery_code, total_ship_qty, transport_method, " &
+                        "  customer_order_line_no, " &
+                        "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_stage_id, " &
+                        "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                        "  reconcile_type, imp_run_id, status, active_flag, " &
+                        "  :p_updated_at, :p_user_id, :p_updated_pg_id, " &
+                        "  :p_updated_at, :p_user_id, :p_updated_pg_id, " &
+                        "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                        "  order_time, sales_unit_price, delivery_time, " &
+                        "  usage_location, production_category, container_no, " &
+                        "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
+                        "  target_reference_date_type, target_reference_date, info_type_code, " &
+                        "  delivery_type, production_month_type, " &
+                        "  calender_type, expiry_date " &
+                        "  FROM orders_stage " &
+                        "  WHERE customer_setting_id = :p_customer_setting_id " &
+                        "  AND status = 'PROCESSED' " &
+                        "  AND order_id IS NULL " &
+                        "  AND active_flag = 'Y' "
+#Else
             Const sql As String =
                         "INSERT INTO orders (" &
                         "  customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
@@ -6573,7 +6768,7 @@ Namespace OMS.Data
                         "  AND status = 'PROCESSED' " &
                         "  AND order_id IS NULL " &
                         "  AND active_flag = 'Y' "
-
+#End If
             Using cmd As New OracleCommand(sql, tran.Connection)
                 cmd.Transaction = tran
                 cmd.BindByName = True
@@ -6644,6 +6839,54 @@ Namespace OMS.Data
             '            "  AND created_at = :p_updated_at " &
             '            "  AND created_user_id = :p_user_id " &
             '            "  AND created_pg_id = :p_updated_pg_id "
+#If CalenderType Then
+            Const sql As String =
+                        "INSERT INTO orders_history (" &
+                        "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                        "  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, " &
+                        "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                        "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                        "  order_no, remarks, delivery_code, total_ship_qty, ship_date, transport_method, " &
+                        "  customer_order_line_no, " &
+                        "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, " &
+                        "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                        "  reconcile_type, imp_run_id, status, active_flag, " &
+                        "  created_at, created_user_id, created_pg_id, " &
+                        "  updated_at, updated_user_id, updated_pg_id, " &
+                        "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                        "  order_time, sales_unit_price, delivery_time, " &
+                        "  usage_location, production_category, container_no, " &
+                        "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
+                        "  target_reference_date_type, target_reference_date, info_type_code, " &
+                        "  delivery_type, production_month_type, " &
+                        "  calender_type, expiry_date " &
+                        ") SELECT " &
+                        "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
+                        "  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, " &
+                        "  demand_qty, demand_unit, currency_code, ship_stock_location, company_id, " &
+                        "  product_code, billing_standard, ship_process_type, delivery_instr_flag, " &
+                        "  order_no, remarks, delivery_code, total_ship_qty, ship_date, transport_method, " &
+                        "  customer_order_line_no, " &
+                        "  pre_daily_order_qty, pre_daily_delivery_date, imp_file_id, " &
+                        "  order_type, prorated_type, customer_info_type, info_type, self_fcst_flag, self_fcst_delete_flag, " &
+                        "  reconcile_type, imp_run_id, status, active_flag, " &
+                        "  created_at, created_user_id, created_pg_id, " &
+                        "  updated_at, updated_user_id, updated_pg_id, " &
+                        "  stra_order_qty, stra_ship_qty, stra_order_backlog, " &
+                        "  order_time, sales_unit_price, delivery_time, " &
+                        "  usage_location, production_category, container_no, " &
+                        "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
+                        "  target_reference_date_type, target_reference_date, info_type_code, " &
+                        "  delivery_type, production_month_type, " &
+                        "  calender_type, expiry_date " &
+                        "  FROM orders " &
+                        "  WHERE customer_setting_id = :p_customer_setting_id " &
+                        "  AND status = 'PROCESSED' " &
+                        "  AND active_flag = 'Y' " &
+                        "  AND created_at = :p_updated_at " &
+                        "  AND created_user_id = :p_user_id " &
+                        "  AND created_pg_id = :p_updated_pg_id "
+#Else
             Const sql As String =
                         "INSERT INTO orders_history (" &
                         "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
@@ -6688,7 +6931,7 @@ Namespace OMS.Data
                         "  AND created_at = :p_updated_at " &
                         "  AND created_user_id = :p_user_id " &
                         "  AND created_pg_id = :p_updated_pg_id "
-
+#End If
             Using cmd As New OracleCommand(sql, tran.Connection)
                 cmd.Transaction = tran
                 cmd.BindByName = True
@@ -6816,7 +7059,10 @@ Namespace OMS.Data
             'sb.AppendLine("  stra_order_qty             AS ""StraOrderQty"" ")
             'sb.AppendLine("  stra_ship_qty              AS ""StraShipQty"" ")
             'sb.AppendLine("  stra_order_backlog         AS ""StraOrderBacklog"" ")
-
+#If CalenderType Then
+            sb.AppendLine("  calender_type              AS ""CalenderType"", ")
+            sb.AppendLine("  expiry_date                AS ""ExpiryDate"", ")
+#End If
             sb.AppendLine("FROM orders_stage_view ")
             sb.AppendLine("WHERE 1=1 ")
 
@@ -7093,11 +7339,14 @@ Namespace OMS.Data
                 Dim calType = "00001"
                 Dim cal = New CalenderRepository(_connectionString)
                 ' (受注ワークテーブル.希望納期 - 出荷ルートマスター.輸送L/T - ユーザー定義マスタ.(A)品揃リードタイム)
-                Dim shipScaduleDate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
+                'Dim shipScaduleDate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
+                Dim shipScaduleDate = cal.AddWorkingDays2(calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
                 ' (受注ワークテーブル.希望納期 - 出荷ルートマスター.輸送L/T)
-                Dim shipdate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -transferLeadTime)
+                'Dim shipdate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -transferLeadTime)
+                Dim shipdate = cal.AddWorkingDays2(calType, dueDate.Value, -transferLeadTime)
                 ' (受注ワークテーブル.希望納期 - 出荷ルートマスター.輸送L/T - ユーザー定義マスタ.(A)品揃リードタイム)
-                Dim shipPlanDate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
+                'Dim shipPlanDate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
+                Dim shipPlanDate = cal.AddWorkingDays2(calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
 
                 ' UPDATE(受注) 受注ワーク
                 Dim status = "DUE_SET"
@@ -7537,7 +7786,9 @@ Namespace OMS.Data
         Public Property ImpRunId As Long?                      ' IMP_RUN_ID NUMBER (10,0)
         Public Property Status As String                        ' STATUS VARCHAR2(20)
         Public Property ActiveFlag As String                    ' ACTIVE_FLAG CHAR(1)
-
+#If CalenderType Then
+        Public Property CalenderType As String                  ' CALENDER_TYPE VARCHAR2(9)
+#End If
         ' ====== 数値系 ======
         Public Property DemandQty As Long?                      ' DEMAND_QTY NUMBER(10,0)
         Public Property TotalShipQty As Decimal?                ' TOTAL_SHIP_QTY NUMBER(18,6)
@@ -7559,7 +7810,9 @@ Namespace OMS.Data
         Public Property ShipDate As Date?                       ' SHIP_DATE DATE
         Public Property ShipPlanDate As Date?                   ' SHIP_PLAN_DATE DATE
         Public Property PreDailyDeliveryDate As Date?           ' PRE_DAILY_DELIVERY_DATE DATE
-
+#If CalenderType Then
+        Public Property ExpiryDate As Date?                     ' EXPIRY_DATE DATE
+#End If
         ' 監査系
         Public Property CreatedAt As DateTime                   ' CREATED_AT
         Public Property CreatedUserId As String                 ' CREATED_USER_ID
@@ -7679,7 +7932,11 @@ Namespace OMS.Data
             ContainerNo = org.ContainerNo
             OrderReason = org.OrderReason
             CustomerLotNo = org.CustomerLotNo
-
+            ' 2026/12/15 追加
+#If CalenderType Then
+            ExpiryDate = org.ExpiryDate
+            CalenderType = org.CalenderType
+#End If
         End Sub
         ''' <summary>
         ''' Copy constructor OrdersRow -> OrdersStageRow
@@ -7758,7 +8015,11 @@ Namespace OMS.Data
             ContainerNo = org.ContainerNo
             OrderReason = org.OrderReason
             CustomerLotNo = org.CustomerLotNo
-
+            ' 2026/12/15 追加
+#If CalenderType Then
+            ExpiryDate = org.ExpiryDate
+            CalenderType = org.CalenderType
+#End If
         End Sub
 
         ''' <summary>
@@ -7873,7 +8134,11 @@ Namespace OMS.Data
 
             dst.DeliveryType = src.DeliveryType
             dst.ProductionMonthType = src.ProductionMonthType
-
+            ' 2026/12/15 追加
+#If CalenderType Then
+            dst.ExpiryDate = src.ExpiryDate
+            dst.CalenderType = src.CalenderType
+#End If
             Return dst
         End Function
 

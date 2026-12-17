@@ -349,7 +349,9 @@ Namespace Pages.Orders
                 Dim trfilename = ""
                 ''出荷状況エラーリスト出力	
                 Dim repos = New OrderStraRepository(Utils.GetConnectionString())
-                Dim errorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
+                ' 2026/12/15 過去日エラー 条件 希望納期 >= 受注日  
+                Dim errorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
+                'Dim errorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
                 sippingStatusErrorCnt = errorRows.Rows.Count
                 If (errorRows.Rows.Count <> 0) Then
                     errors.Add(OrderProductionPlanExcelFile.ShippingStatusErrorExcelOut(strPath, FileDate, repos.ToClass(errorRows)))
@@ -361,7 +363,9 @@ Namespace Pages.Orders
                     fileList.Add(trfilename)
                 End If
                 '過去日エラーリスト出力
-                Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
+                ' 2026/12/15 有効 条件 希望納期 < 受注日  
+                Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
+                'Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
                 pastErrorCnt = pastErrorRows.Rows.Count
                 If (pastErrorRows.Rows.Count <> 0) Then
                     errors.Add(OrderProductionPlanExcelFile.PastDateErrorExcelOut(strPath, FileDate, repos.ToClass(pastErrorRows)))

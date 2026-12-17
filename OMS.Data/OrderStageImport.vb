@@ -4106,6 +4106,7 @@ Namespace OMS.Data
 
             Dim _oderStageRepo As New OrderStageRepository(Utils.GetConnectionString())
             Dim _impFileStageRepo As New ImpFilesStageRepository(Utils.GetConnectionString())
+            Dim _prodPlanRepo As New OrderRepository(Utils.GetConnectionString())
 
             Dim result As New OrderStageImport()
 
@@ -4120,6 +4121,12 @@ Namespace OMS.Data
             '受注ワーク削除 ※customerSettingId、folderType単位で削除
             '-----------------
             _oderStageRepo.DeleteRange(tran, CustomerSettingId, FolderType)
+
+            '-----------------
+            ' 2026/12/16
+            'PROD_PLAN Table の ファイル出力 未完了 データの status を戻す
+            '-----------------
+            _prodPlanRepo.UpdateStatusToExported(tran, CustomerSettingId)
 
             '-----------------------------------------------
             '取込ファイルの内容を受注ワーク登録
