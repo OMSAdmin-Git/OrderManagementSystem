@@ -241,7 +241,7 @@ Namespace OMS.Data
                 sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
                 sb.AppendLine("  order_time, sales_unit_price, usage_location, production_category, ")
                 sb.AppendLine("  container_no, order_reason, customer_lot_no, ")
-                sb.AppendLine("  calender_type, expiry_date  ")
+                sb.AppendLine("  calender_type, expiry_date, effective_date  ")
 #Else
                 Dim sb As New StringBuilder()
                 sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
@@ -286,7 +286,7 @@ Namespace OMS.Data
 
                 sb.AppendLine("  :p_order_time, :p_sales_unit_price, :p_usage_location, :p_production_category, ")
                 sb.AppendLine("  :p_container_no, :p_order_reason, :p_customer_lot_no, ")
-                sb.AppendLine("  :p_calender_type, :p_expiry_date ")
+                sb.AppendLine("  :p_calender_type, :p_expiry_date, :p_effective_date ")
 #Else
                 sb.AppendLine(") VALUES (")
                 sb.AppendLine("  :p_order_id, ")
@@ -396,6 +396,7 @@ Namespace OMS.Data
 #If CalenderType Then
                         cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
                         cmd.Parameters.Add(":p_expiry_date", OracleDbType.Date).Value = r.ExpiryDate
+                        cmd.Parameters.Add(":p_effective_date", OracleDbType.Date).Value = r.EffectiveDate
 #End If
                         ' Pharse2
                         If (type = OrdersTable.Orders) Then
@@ -1344,6 +1345,7 @@ Namespace OMS.Data
             osr.PreDailyDeliveryDate = dt.Field(Of Date?)("pre_daily_delivery_date")
 #If CalenderType Then
             osr.ExpiryDate = dt.Field(Of Date?)("expiry_date")
+            osr.EffectiveDate = dt.Field(Of Date?)("effective_date")
 #End If
             ' 監査系
             osr.CreatedAt = dt.Field(Of DateTime?)("created_at")
@@ -2459,9 +2461,70 @@ Namespace OMS.Data
                         Return False
                     End If
 
-
                     ' 正常終了
                     Code = tempCode
+                    Return True
+
+                End Using
+            End Using
+
+        End Function
+        ''' <summary>
+        ''' 有効日と失効日を取得する
+        ''' </summary>
+        ''' <param name="ProductCode"></param>
+        ''' <param name="ExpiryDate"></param>
+        ''' <param name="EffectiveDate"></param>
+        ''' <param name="errorMessage"></param>
+        ''' <returns></returns>
+        Public Function GetExpiryEffectiveDate(ByVal ProductCode As String, ByRef ExpiryDate As Date?, ByRef EffectiveDate As Date?, ByRef errorMessage As String) As Boolean
+
+            Dim pProductCode As String = If(String.IsNullOrWhiteSpace(ProductCode), Nothing, ProductCode.Trim())
+
+            ExpiryDate = Nothing
+            EffectiveDate = Nothing
+            errorMessage = String.Empty
+
+            Const sql As String =
+                        " SELECT fvaliddte,finvaliddte FROM itemm " &
+                        " WHERE fitemno = :p_product_code "
+
+            Using conn As New OracleConnection(_connectionString)
+                conn.Open()
+                Using cmd As New OracleCommand(sql, conn)
+
+                    cmd.BindByName = True
+                    cmd.CommandType = CommandType.Text
+
+                    cmd.Parameters.Clear()
+                    cmd.Parameters.Add(":p_product_code", OracleDbType.Varchar2, 45).Value = SafeVarchar(pProductCode, 45)
+
+                    Dim hitCount As Integer = 0
+                    Dim tempDate As Date = Nothing
+                    Dim tempDate2 As Date = Nothing
+
+                    Using reader As OracleDataReader = cmd.ExecuteReader()
+                        While reader.Read()
+                            hitCount += 1
+                            If hitCount = 1 Then
+                                tempDate = reader("fvaliddte")
+                                tempDate2 = reader("finvaliddte")
+                            End If
+                            If hitCount > 1 Then Exit While
+                        End While
+                    End Using
+                    ' 件数判定
+                    If hitCount = 0 Then
+                        errorMessage = "有効日または失効日が取得できません。"
+                        Return False
+                    ElseIf hitCount > 1 Then
+                        errorMessage = "有効日または失効日が複数件取得されました。"
+                        Return False
+                    End If
+                    ' 正常終了
+                    ExpiryDate = tempDate
+                    EffectiveDate = tempDate2
+
                     Return True
 
                 End Using
@@ -2784,7 +2847,7 @@ Namespace OMS.Data
                         "  order_time, sales_unit_price, usage_location, production_category, " &
                         "  container_no, order_reason, customer_lot_no, " &
                         "  delivery_type, production_month_type, " &
-                        "  calender_type, expiry_date " &
+                        "  calender_type, expiry_date, effective_date " &
                         ") VALUES (" &
                         "  :p_order_id, :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, " &
                         "  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, " &
@@ -2805,7 +2868,7 @@ Namespace OMS.Data
                         "  :p_order_time, :p_sales_unit_price, :p_usage_location, :p_production_category, " &
                         "  :p_container_no, :p_order_reason, :p_customer_lot_no, " &
                         "  :p_delivery_type, :p_production_month_type, " &
-                        "  :p_calender_type, :p_expiry_date " &
+                        "  :p_calender_type, :p_expiry_date, :p_effective_date " &
                         ")"
 #Else
             Const sql As String =
@@ -2955,6 +3018,7 @@ Namespace OMS.Data
 #If CalenderType Then
                     cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
                     cmd.Parameters.Add(":p_expiry_datet", OracleDbType.Date).Value = r.ExpiryDate
+                    cmd.Parameters.Add(":p_effective_date", OracleDbType.Date).Value = r.EffectiveDate
 #End If
                     cmd.ExecuteNonQuery()
                 Next
@@ -2997,7 +3061,7 @@ Namespace OMS.Data
                 "  order_time, sales_unit_price, usage_location, " &
                 "  production_category, container_no, order_reason,customer_lot_no, " &
                 "  delivery_type, production_month_type, " &
-                "  calender_type, expiry_date " &
+                "  calender_type, expiry_date, effective_date " &
                 ") SELECT " &
                 "  o.order_id, o.customer_setting_id, o.customer_code, o.billing_to, o.customer_order_no, o.demand_status, o.ship_to, " &
                 "  o.order_date, o.due_date, o.ship_scheduled_date, o.customer_item_no, o.item_no, " &
@@ -3016,7 +3080,7 @@ Namespace OMS.Data
                 "  o.order_time, o.sales_unit_price, o.usage_location, " &
                 "  o.production_category, o.container_no, o.order_reason,o.customer_lot_no, " &
                 "  o.delivery_type, o.production_month_type, " &
-                "  o.calender_type, o.expiry_date " &
+                "  o.calender_type, o.expiry_date, o.effective_date " &
                 "  FROM orders o " &
                 "  WHERE o.customer_setting_id = :p_customer_setting_id " &
                 "  AND o.order_type IN (1,2) " &
@@ -5626,8 +5690,14 @@ Namespace OMS.Data
                         End If
 
                         ' 2つの日付を関数呼び出して設定
+#If CalenderType Then
+                        Dim calType = row("calender_type")
+                        Dim nextDay As Date = GetNextDay(tran, calType, currentShipScheduledDate)
+                        Dim endOfMonth As Date = GetEndOfMonth(tran, calType, currentShipScheduledDate)
+#Else
                         Dim nextDay As Date = GetNextDay(tran, currentShipScheduledDate)
                         Dim endOfMonth As Date = GetEndOfMonth(tran, currentShipScheduledDate)
+#End If
                         'Dim monthDt As Date = row("due_month")
                         ' 条件判定して代入日付を決定
                         Dim p_AssignDate As Date
@@ -5689,8 +5759,19 @@ Namespace OMS.Data
         ''' <returns></returns>
         Private Function GetNextDay(tran As OracleTransaction, baseDate As Date) As Date
 
+            Return GetNextDay(tran, "00001", baseDate)
+
+        End Function
+        ''' <summary>
+        ''' Yamaha robotex 指示日(出荷予定日)更新 次の稼働日取得
+        ''' </summary>
+        ''' <param name="tran"></param>
+        ''' <param name="calType"></param>
+        ''' <param name="baseDate"></param>
+        ''' <returns></returns>
+        Private Function GetNextDay(tran As OracleTransaction, calType As String, baseDate As Date) As Date
             Dim cal = New CalenderRepository(Utils.GetConnectionString())
-            Return cal.AddWorkingDays2("00001", baseDate, 1)
+            Return cal.AddWorkingDays2(calType, baseDate, 1)
 
         End Function
         ''' <summary>
@@ -5700,9 +5781,22 @@ Namespace OMS.Data
         ''' <returns></returns>
         Private Function GetEndOfMonth(tran As OracleTransaction, baseDate As Date) As Date
 
+
+            Return GetEndOfMonth(tran, "00001", baseDate)
+
+        End Function
+        ''' <summary>
+        ''' Yamaha robotex 指示日(出荷予定日)更新 月末稼働日取得
+        ''' </summary>
+        ''' <param name="tran"></param>
+        ''' <param name="calType"></param>
+        ''' <param name="baseDate"></param>
+        ''' <returns></returns>
+        Private Function GetEndOfMonth(tran As OracleTransaction, calType As String, baseDate As Date) As Date
+
             Dim lastDay As Date = New Date(Date.Today.Year, Date.Today.Month, Date.DaysInMonth(Date.Today.Year, Date.Today.Month))
             Dim cal = New CalenderRepository(Utils.GetConnectionString())
-            Return cal.AddWorkingDays2("00001", lastDay, 0)
+            Return cal.AddWorkingDays2(calType, lastDay, 0)
 
         End Function
 
@@ -6700,7 +6794,7 @@ Namespace OMS.Data
                         "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
                         "  target_reference_date_type, target_reference_date, info_type_code, " &
                         "  delivery_type, production_month_type, " &
-                        "  calender_type, expiry_date " &
+                        "  calender_type, expiry_date, effective_date " &
                         ") SELECT " &
                         "  customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
                         "  order_date, due_date, customer_item_no, item_no, " &
@@ -6719,7 +6813,7 @@ Namespace OMS.Data
                         "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
                         "  target_reference_date_type, target_reference_date, info_type_code, " &
                         "  delivery_type, production_month_type, " &
-                        "  calender_type, expiry_date " &
+                        "  calender_type, expiry_date, effective_date " &
                         "  FROM orders_stage " &
                         "  WHERE customer_setting_id = :p_customer_setting_id " &
                         "  AND status = 'PROCESSED' " &
@@ -6859,7 +6953,7 @@ Namespace OMS.Data
                         "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
                         "  target_reference_date_type, target_reference_date, info_type_code, " &
                         "  delivery_type, production_month_type, " &
-                        "  calender_type, expiry_date " &
+                        "  calender_type, expiry_date, effective_date " &
                         ") SELECT " &
                         "  order_id, customer_setting_id, customer_code, billing_to, customer_order_no, demand_status, ship_to, " &
                         "  order_date, due_date, ship_scheduled_date, customer_item_no, item_no, " &
@@ -6878,7 +6972,7 @@ Namespace OMS.Data
                         "  container_capacity, customer_lot_no, initial_flag, order_reason, " &
                         "  target_reference_date_type, target_reference_date, info_type_code, " &
                         "  delivery_type, production_month_type, " &
-                        "  calender_type, expiry_date " &
+                        "  calender_type, expiry_date, effective_date " &
                         "  FROM orders " &
                         "  WHERE customer_setting_id = :p_customer_setting_id " &
                         "  AND status = 'PROCESSED' " &
@@ -7062,6 +7156,7 @@ Namespace OMS.Data
 #If CalenderType Then
             sb.AppendLine("  calender_type              AS ""CalenderType"", ")
             sb.AppendLine("  expiry_date                AS ""ExpiryDate"", ")
+            sb.AppendLine("  effective_date             AS ""EffectiveDate"", ")
 #End If
             sb.AppendLine("FROM orders_stage_view ")
             sb.AppendLine("WHERE 1=1 ")
@@ -7812,6 +7907,7 @@ Namespace OMS.Data
         Public Property PreDailyDeliveryDate As Date?           ' PRE_DAILY_DELIVERY_DATE DATE
 #If CalenderType Then
         Public Property ExpiryDate As Date?                     ' EXPIRY_DATE DATE
+        Public Property EffectiveDate As Date?                  ' EFFECTIVE_DATE
 #End If
         ' 監査系
         Public Property CreatedAt As DateTime                   ' CREATED_AT
@@ -7936,6 +8032,7 @@ Namespace OMS.Data
 #If CalenderType Then
             ExpiryDate = org.ExpiryDate
             CalenderType = org.CalenderType
+            EffectiveDate = org.EffectiveDate
 #End If
         End Sub
         ''' <summary>
@@ -8017,8 +8114,9 @@ Namespace OMS.Data
             CustomerLotNo = org.CustomerLotNo
             ' 2026/12/15 追加
 #If CalenderType Then
-            ExpiryDate = org.ExpiryDate
             CalenderType = org.CalenderType
+            ExpiryDate = org.ExpiryDate
+            EffectiveDate = org.EffectiveDate
 #End If
         End Sub
 
@@ -8136,8 +8234,9 @@ Namespace OMS.Data
             dst.ProductionMonthType = src.ProductionMonthType
             ' 2026/12/15 追加
 #If CalenderType Then
-            dst.ExpiryDate = src.ExpiryDate
             dst.CalenderType = src.CalenderType
+            dst.ExpiryDate = src.ExpiryDate
+            dst.EffectiveDate = src.EffectiveDate
 #End If
             Return dst
         End Function

@@ -295,6 +295,7 @@ Namespace OMS.Data
                                                ByVal rowsForTemp2 As List(Of OrdersStageRow)) As Boolean
 
             Dim _oderStageRepo As New OrderStageRepository(Utils.GetConnectionString())
+            Dim repsec = New SectmRepository(Utils.GetConnectionString())
 
             Dim strTempDate As String  '日付検証用
             Dim strQtyValue As String  '数値検証用
@@ -349,6 +350,11 @@ Namespace OMS.Data
             Dim initialflag As String
             Dim orderreason As String
             '--
+#If CalenderType Then
+            Dim calType As String = "00001"
+            Dim expiryDate As Date?
+            Dim effectiveDate As Date?
+#End If
 
             Dim errMsg As String
 
@@ -855,13 +861,6 @@ Namespace OMS.Data
                     '日割前納期 ※希望納期をセット （希望納期が必須）
                     predailydeliveryDate = dueDate
 
-                    ''2026/06/29 日割前納期に希望納期をセットした後に希望納期の稼働日チェック
-                    'Dim cal = New CalenderRepository(Utils.GetConnectionString())
-                    'Dim tdt = New Date
-                    'tdt = dueDate
-                    'dueDate = cal.AddWorkingDays2("00001", tdt, 0)
-                    ''--
-
                     '需要数   (必須)
                     strQtyValue = m_ImpData(IntDataCnt).nonyusijisu
                     If String.IsNullOrEmpty(strQtyValue) Then
@@ -1004,6 +1003,20 @@ Namespace OMS.Data
                     '得意先ロットNo
                     customerlotno = m_ImpData(IntDataCnt).nohinshoNo
                     '--
+                    '--------------
+#If CalenderType Then
+                    ' 有効日/失効日 取得
+                    If (_oderStageRepo.GetExpiryEffectiveDate(productcode, expiryDate, effectiveDate, errMsg) = False) Then
+                        'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                    End If
+
+                    ' CalenderType 取得
+                    calType = repsec.GetCalenderType(tran.Connection, tran, customerCode, shipstocklocation)
+                    If (String.IsNullOrEmpty(calType)) Then
+                        calType = "00001"
+                    End If
+#End If
+                    '--------------
 
                     '-----------------
                     '桁チェック
@@ -1118,6 +1131,66 @@ Namespace OMS.Data
                     End If
 
                     '受注ワーク登録用リストへ格納
+#If CalenderType Then
+                    rowsForTemp2.Add(New OrdersStageRow With {
+                                .CustomerSettingId = CustomerSettingId,
+                                .CustomerCode = customerCode,
+                                .BillingTo = billingto,
+                                .CustomerOrderNo = customerorderNo,
+                                .DemandStatus = demandstatus,
+                                .ShipTo = shipto,
+                                .OrderDate = orderDate,
+                                .DueDate = FormatDate(dueDate),
+                                .CustomerItemNo = customeritemNo,
+                                .ItemNo = itemNo,
+                                .DemandQty = demandqty,
+                                .DemandUnit = demandunit,
+                                .CurrencyCode = currencycode,
+                                .ShipStockLocation = shipstocklocation,
+                                .CompanyId = "1000",
+                                .ProductCode = productcode,
+                                .BillingStandard = "S",
+                                .ShipProcessType = shipprocesstype,
+                                .DeliveryInstrFlag = deliveryinstrflag,
+                                .Remarks = remarks,
+                                .DeliveryCode = deliverycode,
+                                .TotalShipQty = totalshipqty,
+                                .TransportMethod = "2",
+                                .PreDailyOrderQty = predailyorderqty,
+                                .PreDailyDeliveryDate = predailydeliveryDate,
+                                .ImpFileStageId = impfilestageId,
+                                .OrderType = ordertype,
+                                .ProratedType = proratedtype,
+                                .CustomerInfoType = customerinfotype,
+                                .InfoType = infotype,
+                                .SelfFcstFlag = selffcstflag,
+                                .SelfFcstDeleteFlag = selffcstdeleteflag,
+                                .ReconcileType = reconciletype,
+                                .ImpRunId = newId,
+                                .Status = "IMPORTED",
+                                .ActiveFlag = "Y",
+                                .CustomerOrderLineNo = "0",
+                                .ContainerCapacity = containercapacity,
+                                .InitialFlag = initialflag,
+                                .OrderTime = ordertime,
+                                .SalesUnitPrice = salesunitprice,
+                                .DeliveryTime = deliverytime,
+                                .UsageLocation = usagelocation,
+                                .ProductionCategory = productioncategory,
+                                .ContainerNo = containerno,
+                                .OrderReason = orderreason,
+                                .CustomerLotNo = customerlotno,
+                                .CreatedAt = Now,
+                                .CreatedUserId = UserId,
+                                .CreatedPgId = pgId,
+                                .UpdatedAt = Now,
+                                .UpdatedUserId = UserId,
+                                .UpdatedPgId = pgId,
+                                .CalenderType = calType,
+                                .ExpiryDate = expiryDate,
+                                .EffectiveDate = effectiveDate
+                            })
+#Else
                     rowsForTemp2.Add(New OrdersStageRow With {
                                 .CustomerSettingId = CustomerSettingId,
                                 .CustomerCode = customerCode,
@@ -1173,7 +1246,7 @@ Namespace OMS.Data
                                 .UpdatedUserId = UserId,
                                 .UpdatedPgId = pgId
                             })
-
+#End If
                     fileidx += 1
 
                 Next
@@ -1210,6 +1283,7 @@ Namespace OMS.Data
                                                ByVal mapResult As OrderStageImport.MappingResult) As Boolean
 
             Dim _oderStageRepo As New OrderStageRepository(Utils.GetConnectionString())
+            Dim repsec = New SectmRepository(Utils.GetConnectionString())
 
             Dim strTempDate As String  '日付検証用
             Dim strQtyValue As String  '数値検証用
@@ -1259,6 +1333,11 @@ Namespace OMS.Data
 
 
             Dim isTruncated As Boolean = False
+#If CalenderType Then
+            Dim calType As String = "00001"
+            Dim expiryDate As Date?
+            Dim effectiveDate As Date?
+#End If
 
             ' 戻り値となる受注データリストの初期化
             Dim rows As New List(Of OrdersStageRow)()
@@ -1699,13 +1778,6 @@ Namespace OMS.Data
                                 '日割前納期 ※希望納期をセット （希望納期が必須）
                                 predailydeliveryDate = dueDate
 
-                                ''2026/06/29 日割前納期に希望納期をセットした後に希望納期の稼働日チェック
-                                'Dim cal = New CalenderRepository(Utils.GetConnectionString())
-                                'Dim tdt = New Date?
-                                'tdt = dueDate
-                                'dueDate = cal.AddWorkingDays2("00001", tdt, 0)
-                                ''--
-
                                 '需要数   (必須)
                                 strQtyValue = If(csv.ColumnCount > mapResult.nJuyouSuu AndAlso mapResult.nJuyouSuu > -1, csv.GetField(mapResult.nJuyouSuu).Trim(), "")
                                 If String.IsNullOrEmpty(strQtyValue) Then
@@ -1887,10 +1959,20 @@ Namespace OMS.Data
                                 End If
 
 
+                                '--------------
+#If CalenderType Then
+                                ' 有効日/失効日 取得
+                                If (_oderStageRepo.GetExpiryEffectiveDate(productcode, expiryDate, effectiveDate, errMsg) = False) Then
+                                    'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                                End If
 
-
-
-
+                                ' CalenderType 取得
+                                calType = repsec.GetCalenderType(tran.Connection, tran, customerCode, shipstocklocation)
+                                If (String.IsNullOrEmpty(calType)) Then
+                                    calType = "00001"
+                                End If
+#End If
+                                '--------------
 
                                 '-----------------
                                 '桁チェック
@@ -2005,6 +2087,56 @@ Namespace OMS.Data
                                 End If
 
                                 '受注ワーク登録用リストへ格納
+#If CalenderType Then
+                                rowsForTemp2.Add(New OrdersStageRow With {
+                                        .CustomerSettingId = CustomerSettingId,
+                                        .CustomerCode = customerCode,
+                                        .BillingTo = billingto,
+                                        .CustomerOrderNo = customerorderNo,
+                                        .DemandStatus = demandstatus,
+                                        .ShipTo = shipto,
+                                        .OrderDate = orderDate,
+                                        .DueDate = FormatDate(dueDate),
+                                        .CustomerItemNo = customeritemNo,
+                                        .ItemNo = itemNo,
+                                        .DemandQty = demandqty,
+                                        .DemandUnit = demandunit,
+                                        .CurrencyCode = currencycode,
+                                        .ShipStockLocation = shipstocklocation,
+                                        .CompanyId = "1000",
+                                        .ProductCode = productcode,
+                                        .BillingStandard = "S",
+                                        .ShipProcessType = shipprocesstype,
+                                        .DeliveryInstrFlag = deliveryinstrflag,
+                                        .Remarks = remarks,
+                                        .DeliveryCode = deliverycode,
+                                        .TotalShipQty = totalshipqty,
+                                        .TransportMethod = "2",
+                                        .PreDailyOrderQty = predailyorderqty,
+                                        .PreDailyDeliveryDate = predailydeliveryDate,
+                                        .ImpFileStageId = impfilestageId,
+                                        .OrderType = ordertype,
+                                        .ProratedType = proratedtype,
+                                        .CustomerInfoType = customerinfotype,
+                                        .InfoType = infotype,
+                                        .SelfFcstFlag = selffcstflag,
+                                        .SelfFcstDeleteFlag = selffcstdeleteflag,
+                                        .ReconcileType = reconciletype,
+                                        .ImpRunId = newId,
+                                        .Status = "IMPORTED",
+                                        .ActiveFlag = "Y",
+                                        .CustomerOrderLineNo = "0",
+                                        .CreatedAt = Now,
+                                        .CreatedUserId = UserId,
+                                        .CreatedPgId = pgId,
+                                        .UpdatedAt = Now,
+                                        .UpdatedUserId = UserId,
+                                        .UpdatedPgId = pgId,
+                                        .CalenderType = calType,
+                                        .ExpiryDate = expiryDate,
+                                        .EffectiveDate = effectiveDate
+                                    })
+#Else
                                 rowsForTemp2.Add(New OrdersStageRow With {
                                         .CustomerSettingId = CustomerSettingId,
                                         .CustomerCode = customerCode,
@@ -2050,7 +2182,7 @@ Namespace OMS.Data
                                         .UpdatedUserId = UserId,
                                         .UpdatedPgId = pgId
                                     })
-
+#End If
                                 fileidx += 1
 
                             End While
@@ -2333,7 +2465,6 @@ Namespace OMS.Data
                                     End If
                                 End If
 
-
                                 '品目NoのPC   （必須）
                                 'STRAMMIC.USRDEFFLDFより取得
                                 profitcenter = ""
@@ -2470,14 +2601,6 @@ Namespace OMS.Data
                                 '日割前納期 ※希望納期をセット （希望納期が必須）
                                 predailydeliveryDate = dueDate
 
-                                ''2026/06/29 日割前納期に希望納期をセットした後に希望納期の稼働日チェック
-                                'Dim cal = New CalenderRepository(Utils.GetConnectionString())
-                                'Dim tdt = New Date
-                                'tdt = dueDate
-                                'dueDate = cal.AddWorkingDays2("00001", tdt, 0)
-                                ''--
-
-
                                 '需要数   (必須)
                                 strQtyValue = If(mapResult.nJuyouSuu > 0, xlRow.Cell(mapResult.nJuyouSuu).GetValue(Of String)().Trim(), "")
                                 If String.IsNullOrEmpty(strQtyValue) Then
@@ -2592,10 +2715,6 @@ Namespace OMS.Data
                                     End If
                                 End If
 
-
-
-
-
                                 '需要単位   （任意）
                                 'STRAMMIC.ITEMMより取得
                                 demandunit = ""
@@ -2660,10 +2779,20 @@ Namespace OMS.Data
                                     'ErrFlg = True
                                 End If
 
+                                '--------------
+#If CalenderType Then
+                                ' 有効日/失効日 取得
+                                If (_oderStageRepo.GetExpiryEffectiveDate(productcode, expiryDate, effectiveDate, errMsg) = False) Then
+                                    'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                                End If
 
-
-
-
+                                ' CalenderType 取得
+                                calType = repsec.GetCalenderType(tran.Connection, tran, customerCode, shipstocklocation)
+                                If (String.IsNullOrEmpty(calType)) Then
+                                    calType = "00001"
+                                End If
+#End If
+                                '--------------
 
                                 '-----------------
                                 '桁チェック
@@ -2778,6 +2907,7 @@ Namespace OMS.Data
                                     Continue For
 
                                 End If
+#If CalenderType Then
 
                                 '受注ワーク登録用リストへ格納
                                 rowsForTemp2.Add(New OrdersStageRow With {
@@ -2823,9 +2953,58 @@ Namespace OMS.Data
                                         .CreatedPgId = pgId,
                                         .UpdatedAt = Now,
                                         .UpdatedUserId = UserId,
+                                        .UpdatedPgId = pgId,
+                                        .CalenderType = calType,
+                                        .ExpiryDate = expiryDate,
+                                        .EffectiveDate = effectiveDate
+                                    })
+#Else
+                                rowsForTemp2.Add(New OrdersStageRow With {
+                                        .CustomerSettingId = CustomerSettingId,
+                                        .CustomerCode = customerCode,
+                                        .BillingTo = billingto,
+                                        .CustomerOrderNo = customerorderNo,
+                                        .DemandStatus = demandstatus,
+                                        .ShipTo = shipto,
+                                        .OrderDate = orderDate,
+                                        .DueDate = FormatDate(dueDate),
+                                        .CustomerItemNo = customeritemNo,
+                                        .ItemNo = itemNo,
+                                        .DemandQty = demandqty,
+                                        .DemandUnit = demandunit,
+                                        .CurrencyCode = currencycode,
+                                        .ShipStockLocation = shipstocklocation,
+                                        .CompanyId = "1000",
+                                        .ProductCode = productcode,
+                                        .BillingStandard = "S",
+                                        .ShipProcessType = shipprocesstype,
+                                        .DeliveryInstrFlag = deliveryinstrflag,
+                                        .Remarks = remarks,
+                                        .DeliveryCode = deliverycode,
+                                        .TotalShipQty = totalshipqty,
+                                        .TransportMethod = "2",
+                                        .PreDailyOrderQty = predailyorderqty,
+                                        .PreDailyDeliveryDate = predailydeliveryDate,
+                                        .ImpFileStageId = impfilestageId,
+                                        .OrderType = ordertype,
+                                        .ProratedType = proratedtype,
+                                        .CustomerInfoType = customerinfotype,
+                                        .InfoType = infotype,
+                                        .SelfFcstFlag = selffcstflag,
+                                        .SelfFcstDeleteFlag = selffcstdeleteflag,
+                                        .ReconcileType = reconciletype,
+                                        .ImpRunId = newId,
+                                        .Status = "IMPORTED",
+                                        .ActiveFlag = "Y",
+                                        .CustomerOrderLineNo = "0",
+                                        .CreatedAt = Now,
+                                        .CreatedUserId = UserId,
+                                        .CreatedPgId = pgId,
+                                        .UpdatedAt = Now,
+                                        .UpdatedUserId = UserId,
                                         .UpdatedPgId = pgId
                                     })
-
+#End If
                                 fileidx += 1
 
                             Next
@@ -3140,7 +3319,20 @@ Namespace OMS.Data
                                         'ErrFlg = True
                                     End If
 
+                                    '--------------
+#If CalenderType Then
+                                    ' 有効日/失効日 取得
+                                    If (_oderStageRepo.GetExpiryEffectiveDate(productcode, expiryDate, effectiveDate, errMsg) = False) Then
+                                        'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                                    End If
 
+                                    ' CalenderType 取得
+                                    calType = repsec.GetCalenderType(tran.Connection, tran, customerCode, shipstocklocation)
+                                    If (String.IsNullOrEmpty(calType)) Then
+                                        calType = "00001"
+                                    End If
+#End If
+                                    '--------------
                                     '-----------------
                                     '桁チェック
                                     '-----------------
@@ -3429,13 +3621,6 @@ Namespace OMS.Data
                                     '日割前納期 ※希望納期をセット
                                     predailydeliveryDate = dueDate
 
-                                    ''2026/06/29 日割前納期に希望納期をセットした後に希望納期の稼働日チェック
-                                    'Dim cal = New CalenderRepository(Utils.GetConnectionString())
-                                    'Dim tdt = New Date
-                                    'tdt = dueDate
-                                    'dueDate = cal.AddWorkingDays2("00001", tdt, 0)
-                                    ''--
-
                                     '自社予測フラグ   (任意)
                                     If Not String.IsNullOrEmpty(mapResult.mJishaYosokuFlag) Then
                                         xlRow = objSheet.Row(objSheet.Cell(mapResult.mJishaYosokuFlag).Address.RowNumber + (stepRow * ridx))
@@ -3679,6 +3864,56 @@ Namespace OMS.Data
 
 
                                     '受注ワーク登録用リストへ格納
+#If CalenderType Then
+                                    rowsForTemp2.Add(New OrdersStageRow With {
+                                            .CustomerSettingId = CustomerSettingId,
+                                            .CustomerCode = customerCode,
+                                            .BillingTo = billingto,
+                                            .CustomerOrderNo = customerorderNo,
+                                            .DemandStatus = demandstatus,
+                                            .ShipTo = shipto,
+                                            .OrderDate = orderDate,
+                                            .DueDate = FormatDate(dueDate),
+                                            .CustomerItemNo = customeritemNo,
+                                            .ItemNo = itemNo,
+                                            .DemandQty = demandqty,
+                                            .DemandUnit = demandunit,
+                                            .CurrencyCode = currencycode,
+                                            .ShipStockLocation = shipstocklocation,
+                                            .CompanyId = "1000",
+                                            .ProductCode = productcode,
+                                            .BillingStandard = "S",
+                                            .ShipProcessType = shipprocesstype,
+                                            .DeliveryInstrFlag = deliveryinstrflag,
+                                            .Remarks = remarks,
+                                            .DeliveryCode = deliverycode,
+                                            .TotalShipQty = totalshipqty,
+                                            .TransportMethod = "2",
+                                            .PreDailyOrderQty = predailyorderqty,
+                                            .PreDailyDeliveryDate = predailydeliveryDate,
+                                            .ImpFileStageId = impfilestageId,
+                                            .OrderType = ordertype,
+                                            .ProratedType = proratedtype,
+                                            .CustomerInfoType = customerinfotype,
+                                            .InfoType = infotype,
+                                            .SelfFcstFlag = selffcstflag,
+                                            .SelfFcstDeleteFlag = selffcstdeleteflag,
+                                            .ReconcileType = reconciletype,
+                                            .ImpRunId = newId,
+                                            .Status = "IMPORTED",
+                                            .ActiveFlag = "Y",
+                                            .CustomerOrderLineNo = "0",
+                                            .CreatedAt = Now,
+                                            .CreatedUserId = UserId,
+                                            .CreatedPgId = pgId,
+                                            .UpdatedAt = Now,
+                                            .UpdatedUserId = UserId,
+                                            .UpdatedPgId = pgId,
+                                            .CalenderType = calType,
+                                            .ExpiryDate = expiryDate,
+                                            .EffectiveDate = effectiveDate
+                                        })
+#Else
                                     rowsForTemp2.Add(New OrdersStageRow With {
                                             .CustomerSettingId = CustomerSettingId,
                                             .CustomerCode = customerCode,
@@ -3724,6 +3959,7 @@ Namespace OMS.Data
                                             .UpdatedUserId = UserId,
                                             .UpdatedPgId = pgId
                                         })
+#End If
 
                                 Next
 
@@ -3784,7 +4020,7 @@ Namespace OMS.Data
             Dim impRunRepo = New ImpRunRepository(Utils.GetConnectionString())
             Dim impFileStage = New ImpFilesStageRepository(Utils.GetConnectionString())
             Dim reps = New OrderStageRepository(Utils.GetConnectionString())
-
+            Dim repsec = New SectmRepository(Utils.GetConnectionString())
             Dim rt As String = ""
             ' 内示 は データ変換後の csv ファイルを読み込む
             ' マトリックス設定は 使用せずに 直値 固定値で読み込む
@@ -3854,6 +4090,10 @@ Namespace OMS.Data
                     Dim selfFcstFlag = ""
                     Dim selfFcstDeleteFlag = ""
                     Dim recordIdx = fileidx
+#If CalenderType Then
+                    Dim expiryDate As Date?
+                    Dim effectiveDate As Date?
+#End If
                     Select Case ft
                         Case YamahaRobotexType.UnofficialNotice ' 内示
                             'recordIdx = (fileidx - 1) \ 4 + 1
@@ -3879,8 +4119,20 @@ Namespace OMS.Data
                         ' このエラーは 以降のチェックをパス
                         ItemNoErrorFlag = True
                     End If
+                    '--------------
+#If CalenderType Then
+                    ' 有効日/失効日 取得
+                    If (reps.GetExpiryEffectiveDate(productCode, expiryDate, effectiveDate, errMsg) = False) Then
+                        'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                    End If
 
-
+                    ' CalenderType 取得
+                    calType = repsec.GetCalenderType(tran.Connection, tran, customerCode, shipstocklocation)
+                    If (String.IsNullOrEmpty(calType)) Then
+                        calType = "00001"
+                    End If
+#End If
+                    '--------------
                     If (ItemNoErrorFlag = False) Then
                         Dim ddate = row("希望納期")
                         If (ddate = "") Then
@@ -3923,12 +4175,6 @@ Namespace OMS.Data
                             ErrFlg = True
                         End If
 
-                        ' ###### DEBUG
-                        ' あまりにも ヒットしないので 複数ある場合は先頭値で代用
-                        'Dim pcDummy = reps.GetProductCode(customerItemNo)
-                        'productCode = pcDummy
-                        ' ###### DEBUG
-
                         ' Field 検索
                         If (reps.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False) Then
                             errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
@@ -3952,6 +4198,7 @@ Namespace OMS.Data
                         If (reps.GetReconcileType(CustomerSettingId, FolderType, reconciletype, errMsg) = False) Then
                             errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
                         End If
+
                         ' 固定値 1: 内示 2: 確定 3: それ以外
                         shipprocesstype = If(orderType = 1, "O", If(orderType = 2, "E", "K"))
 
@@ -4012,6 +4259,11 @@ Namespace OMS.Data
                         orderStageRow.UpdatedAt = stardedAt
                         orderStageRow.UpdatedUserId = UserId
                         orderStageRow.UpdatedPgId = "OrderImport(Execute)"              ' 固定値
+#If CalenderType Then
+                        orderStageRow.CalenderType = calType                            ' / CALENDAR_MST.CAL_TYPE
+                        orderStageRow.EffectiveDate = effectiveDate                     ' / EXPIRY_DATE DATE
+                        orderStageRow.ExpiryDate = expiryDate                           ' / EFFECTIVE_DATE
+#End If
                     End If
                     'ここまででエラーフラグがあれば登録しない
                     If ErrFlg = True Then

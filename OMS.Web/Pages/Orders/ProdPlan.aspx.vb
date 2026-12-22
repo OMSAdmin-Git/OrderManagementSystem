@@ -571,7 +571,12 @@ Namespace Pages.Orders
                                                     'Order_Stage テーブルに 対象月の稼働日でレコードを作成
                                                     Dim ordersStage = New List(Of OrdersStageRow)()
                                                     Dim baseOrder = New OrdersStageRow(ordersStageRow)
-                                                    Dim calender = calm.GetCalenderList(conn, tran, "00001", startDate, endDate)
+#If CalenderType Then
+                                                    Dim calType = baseOrder.CalenderType
+#Else
+                                                    Dim calType = "00001"
+#End If
+                                                    Dim calender = calm.GetCalenderList(conn, tran, calType, startDate, endDate)
                                                     If (calender.Count < 20) Then
                                                         endDate.AddDays(7)
                                                     End If

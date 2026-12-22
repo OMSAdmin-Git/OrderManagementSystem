@@ -166,7 +166,7 @@ Namespace Pages.Orders
             Dim fileList As List(Of String) = New List(Of String)()
             Dim strPath = Server.MapPath("~/App_Data/Files/")
             Dim FileOutKeyList = New List(Of (CustomerCode As String, ProfitCenter As String, CustomerSettingId As String, CustomerUnitName As String))
-
+            Dim order_date As Date
             'Dim count As (unofficialNotice As Integer, confirmed As Integer, rerr As Integer) = (0, 0, 0)
             Try
                 '値取得
@@ -310,37 +310,46 @@ Namespace Pages.Orders
                             'SHIP_SCHEDULED_DATE(出荷予定日) < ORDER_DATE(受注日)
                             'STATUS(ステータス)                 'POST_PLAN_DUE_SET'
                             'CTIVE_FLAG(有効フラグ)             'Y'
+
+#If CalenderType Then
+                            Dim orderso = reps.ToClass(reps.GetOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, customerSettingId:=customerSettingId, status:="POST_PLAN_DUE_SET", activeFlag:="Y",
+                            additionalConditions:="AND TRUNC(order_date) <  TRUNC(due_date) OR TRUNC(due_date) <  TRUNC(order_date) OR (TRUNC(ship_schedulr_date) >=  TRUNC(effective_date) AND TRUNC(ship_schedulr_date) <=  TRUNC(effective_date))"))
+                            If orderso.Count > 0 Then
+                                order_date = orderso(0).DueDate
+                            End If
+#Else
                             Dim orderso = reps.ToClass(reps.GetOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, customerSettingId:=customerSettingId, status:="POST_PLAN_DUE_SET", activeFlag:="Y", additionalConditions:="AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) "))
+#End If
                             'ACTIVE_FLAG(有効フラグ)           'N'
                             'UPDATED_AT(更新日時)              [処理開始日時]
                             'UPDATED_USER_ID(更新ユーザーID)   [ログインユーザーID]
                             'UPDATED_PG_ID(更新プログラムID)   'OrderExport'
                             errors.Add(reps.UpdateByOrderId(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, orderso, activeFlag:="N", updatedPgId:="OrderExport", updatedUserId:=loginUserId, updatedAt:=updatedAt))
-                            If (CheckError(errors)) Then
-                                ' エラー DB更新無効
-                                DBError(tran)
-                                Continue For
+                                If (CheckError(errors)) Then
+                                    ' エラー DB更新無効
+                                    DBError(tran)
+                                    Continue For
+                                End If
+                                '#If DEBUG Then
+                                '                            ' #### DEBUG
+                                '                            tran.Commit()
+                                '                            tran = conn.BeginTransaction()
+                                '                            ' #### DEBUG
+                                '#End If
+
+                                ' SQL で過去日チェックする場合
+                                ' (customerSettingId 考慮無し)
+                                'errors.Add(reps.UpdateProdPlanStage(conn, tran, updatedAt, loginUserId))
+                                'If (CheckError(errors)) Then
+                                '    ' エラー DB更新無効
+                                '    DBError(tran)
+                                '    Continue For
+                                'End If
+
+                                'Dim cnt = repo.ProdPlanCount(conn, tran, OrderRepository.OrdersTable.ProductPlan, loginUserId, customerSettingId)
+                                'count = (count.unofficialNotice + cnt.unofficialNotice, count.confirmed + cnt.confirmed, count.rerr + cnt.rerr)
                             End If
-                            '#If DEBUG Then
-                            '                            ' #### DEBUG
-                            '                            tran.Commit()
-                            '                            tran = conn.BeginTransaction()
-                            '                            ' #### DEBUG
-                            '#End If
-
-                            ' SQL で過去日チェックする場合
-                            ' (customerSettingId 考慮無し)
-                            'errors.Add(reps.UpdateProdPlanStage(conn, tran, updatedAt, loginUserId))
-                            'If (CheckError(errors)) Then
-                            '    ' エラー DB更新無効
-                            '    DBError(tran)
-                            '    Continue For
-                            'End If
-
-                            'Dim cnt = repo.ProdPlanCount(conn, tran, OrderRepository.OrdersTable.ProductPlan, loginUserId, customerSettingId)
-                            'count = (count.unofficialNotice + cnt.unofficialNotice, count.confirmed + cnt.confirmed, count.rerr + cnt.rerr)
                         End If
-                    End If
                 Next
 
                 '--------------------------
@@ -349,9 +358,16 @@ Namespace Pages.Orders
                 Dim trfilename = ""
                 ''出荷状況エラーリスト出力	
                 Dim repos = New OrderStraRepository(Utils.GetConnectionString())
-                ' 2026/12/15 過去日エラー 条件 希望納期 >= 受注日  
+#If CalenderType Then
+                ' 2026/12/15 出荷状況エラーリスト 条件 希望納期 >= 受注日  
+                'Dim orderso = repos.ToClass(reps.GetOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
+                Dim sysDate as Date = order_date
+                Dim errorRows = repos.GetOrderStage(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, status:="POST_PLAN_DUE_SET", activeFlag:="N",
+                            additionalConditions:="AND TRUNC(order_date) <=  TRUNC(due_date) OR TRUNC(due_date) <=  TRUNC(sysDate) OR (TRUNC(ship_schedulr_date) >=  TRUNC(effective_date) AND TRUNC(ship_schedulr_date) <=  TRUNC(effective_date)) AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_dat")
+#Else
                 Dim errorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
                 'Dim errorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) >=  TRUNC(order_date)  AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_date ")
+#End If
                 sippingStatusErrorCnt = errorRows.Rows.Count
                 If (errorRows.Rows.Count <> 0) Then
                     errors.Add(OrderProductionPlanExcelFile.ShippingStatusErrorExcelOut(strPath, FileDate, repos.ToClass(errorRows)))
@@ -363,9 +379,15 @@ Namespace Pages.Orders
                     fileList.Add(trfilename)
                 End If
                 '過去日エラーリスト出力
+#If CalenderType Then
                 ' 2026/12/15 有効 条件 希望納期 < 受注日  
+                sysDate = order_date
+                Dim pastErrorRows = repos.GetOrderStage(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, status:="POST_PLAN_DUE_SET", activeFlag:="N",
+                            additionalConditions:="AND TRUNC(order_date) >  TRUNC(due_date) AND TRUNC(due_date) >  TRUNC(sysDate) AND (TRUNC(ship_schedulr_date) <  TRUNC(effective_date) AND TRUNC(ship_schedulr_date) >  TRUNC(effective_date)) AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_dat")
+#Else
                 Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
                 'Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
+#End If
                 pastErrorCnt = pastErrorRows.Rows.Count
                 If (pastErrorRows.Rows.Count <> 0) Then
                     errors.Add(OrderProductionPlanExcelFile.PastDateErrorExcelOut(strPath, FileDate, repos.ToClass(pastErrorRows)))

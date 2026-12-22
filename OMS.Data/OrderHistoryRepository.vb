@@ -93,7 +93,7 @@ Namespace OMS.Data
                 sb.AppendLine("  reconcile_type, imp_run_id, status, active_flag, ")
                 sb.AppendLine("  created_at, created_user_id, created_pg_id, ")
                 sb.AppendLine("  updated_at, updated_user_id, updated_pg_id, ")
-                sb.AppendLine("  calender_type, expiry_date,  ")
+                sb.AppendLine("  calender_type, expiry_date, effective_date, ")
 #Else
                 Dim sb As New StringBuilder()
                 sb.AppendLine($"INSERT INTO {GetTableName(type)} (")
@@ -139,7 +139,7 @@ Namespace OMS.Data
                 sb.AppendLine("  :p_reconcile_type, :p_imp_run_id, :p_status, :p_active_flag, ")
                 sb.AppendLine("  :p_created_at, :p_created_user_id, :p_created_pg_id, ")
                 sb.AppendLine("  :p_updated_at, :p_updated_user_id, :p_updated_pg_id, ")
-                sb.AppendLine("  :p_calender_type, :p_expiry_date, ")
+                sb.AppendLine("  :p_calender_type, :p_expiry_date, :p_effective_date, ")
 #Else
                 sb.AppendLine("  :p_order_id, :p_customer_setting_id, :p_customer_code, :p_billing_to, :p_customer_order_no, :p_demand_status, :p_ship_to, ")
                 sb.AppendLine("  :p_order_date, :p_due_date, :p_ship_scheduled_date, :p_customer_item_no, :p_item_no, ")
@@ -248,6 +248,7 @@ Namespace OMS.Data
 #If CalenderType Then
                         cmd.Parameters.Add(":p_calender_type", OracleDbType.Varchar2, 9).Value = SafeVarchar(r.CalenderType, 9)
                         cmd.Parameters.Add(":p_expiry_date", OracleDbType.Date).Value = r.ExpiryDate
+                        cmd.Parameters.Add(":p_effective_date", OracleDbType.Date).Value = r.EffectiveDate
 #End If
                         ' Pharse2
                         If (type = OrdersTable.Orders) Then
@@ -1050,6 +1051,7 @@ Namespace OMS.Data
             osr.PreDailyDeliveryDate = dt.Field(Of Date?)("pre_daily_delivery_date")
 #If CalenderType Then
             osr.ExpiryDate = dt.Field(Of Date?)("expiry_date")
+            osr.EffectiveDate = dt.Field(Of Date?)("effective_date")
 #End If
             ' 監査系
             osr.CreatedAt = dt.Field(Of DateTime?)("created_at")
@@ -1292,6 +1294,7 @@ Namespace OMS.Data
         Public Property PreDailyDeliveryDate As Date            ' PRE_DAILY_DELIVERY_DATE DATE
 #If CalenderType Then
         Public Property ExpiryDate As Date?                     ' EXPIRY_DATE DATE
+        Public Property EffectiveDate As Date?                  ' EFFECTIVE_DATE
 #End If
         ' 監査系
         Public Property CreatedAt As DateTime                   ' CREATED_AT

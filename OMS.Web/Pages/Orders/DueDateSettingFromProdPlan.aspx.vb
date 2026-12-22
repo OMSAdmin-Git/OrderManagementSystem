@@ -285,8 +285,11 @@ Namespace Pages.Orders
                                     DBError(tran)
                                     Continue For
                                 End If
-
+#If CalenderType Then
+                                Dim calType = orderRow.CalenderType
+#Else
                                 Dim calType = "00001"
+#End If
                                 Dim cal = New CalenderRepository(Utils.GetConnectionString())
 
                                 Dim ssd = shipScheduledDate.Value
