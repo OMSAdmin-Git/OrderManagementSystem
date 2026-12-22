@@ -7431,7 +7431,11 @@ Namespace OMS.Data
                 Dim orderid = orderRow.OrderId
                 Dim dueDate = orderRow.DueDate
                 ' Calender ID 固定値
+#If CalenderType Then
+                Dim calType = orderRow.CalenderType
+#Else
                 Dim calType = "00001"
+#End If
                 Dim cal = New CalenderRepository(_connectionString)
                 ' (受注ワークテーブル.希望納期 - 出荷ルートマスター.輸送L/T - ユーザー定義マスタ.(A)品揃リードタイム)
                 'Dim shipScaduleDate = cal.AddWorkingDays(conn, tran, calType, dueDate.Value, -(transferLeadTime + assortLeadTime))
@@ -8030,8 +8034,8 @@ Namespace OMS.Data
             CustomerLotNo = org.CustomerLotNo
             ' 2026/12/15 追加
 #If CalenderType Then
-            ExpiryDate = org.ExpiryDate
             CalenderType = org.CalenderType
+            ExpiryDate = org.ExpiryDate
             EffectiveDate = org.EffectiveDate
 #End If
         End Sub

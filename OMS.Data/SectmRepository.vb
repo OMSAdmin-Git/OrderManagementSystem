@@ -75,6 +75,23 @@ Namespace OMS.Data
             Return dt
 
         End Function
+        ''' <summary>
+        ''' SECTMテーブルからカレンダータイプ(FCALETYP)を取得します（複数ある場合は先頭1件）
+        ''' </summary>
+        ''' <param name="customerCode"></param>
+        ''' <param name="shipStokLocation"></param>
+        ''' <returns></returns>
+        Public Function GetCalenderType(customerCode As String,
+                                    shipStokLocation As String) As String
+            Dim calType As String = "00001"
+            Using conn As New OracleConnection(_connectionString)
+                conn.Open()
+                Using tran As OracleTransaction = conn.BeginTransaction()
+                    calType = GetCalenderType(conn, tran, customerCode, shipStokLocation)
+                End Using
+            End Using
+            Return calType
+        End Function
 
         ''' <summary>
         ''' SECTMテーブルからカレンダータイプ(FCALETYP)を取得します（複数ある場合は先頭1件）

@@ -74,8 +74,15 @@ Module StraYamahaRobotexMonthlyProcessing
 
             Dim repo = New OrderRepository(userId)
             Dim recl = New CalenderRepository(userId)
+            Dim repsec = New SectmRepository(userId)
             Dim customerCode = "5799"
+            Dim shipStokLocation = "W999"
+#If CalenderType Then
+            ' Calender Type 取得
+            Dim icalType = repsec.GetCalenderType(customerCode, shipStokLocation)
+#Else
             Dim icalType = "00001"
+#End If
             Dim nowOption As DateTime = DateTime.Now
             Dim firstDate = recl.AddWorkingDays2(icalType, New DateTime(nowOption.Year, nowOption.Month, 20), 0)
             Dim lastDate = recl.AddWorkingDays2(icalType, New DateTime(nowOption.Year, nowOption.Month, DateTime.DaysInMonth(nowOption.Year, nowOption.Month)), 0)
