@@ -55,7 +55,7 @@ Namespace OMS.Data
         ''' <param name="prodPlanRuleId"></param>
         ''' <returns></returns>
         Public Function GetSplitCaseRuleListSortByPriolity(conn As OracleConnection, tran As OracleTransaction, prodPlanRuleId As Long) As List(Of SplitCaseRow)
-
+#If False Then
             ' 分割条件 ソート優先順位
             Dim ConditionType As New List(Of (type As String, priority As Integer)) From {
                     ("GT", 1), ("GE", 2), ("LT", 3), ("LE", 4)
@@ -98,6 +98,19 @@ Namespace OMS.Data
                                 .Select(Function(x) x.sd) _
                                 .ToList()
             Return splitCaseRuleList
+#End If
+            Dim splitCaseRuleList = ToClass(GetSplitCaseRuleList(conn, tran, prodPlanRuleId))
+            If (splitCaseRuleList.Count = 0) Then
+                ' データなし
+            End If
+
+            ' 分割条件の優先順位マスタ
+            Dim priorityMap As New Dictionary(Of String, Integer) From {{"GT", 1}, {"GE", 2}, {"LT", 3}, {"LE", 4}}
+
+            ' 1. Qty が大きい順（降順）
+            ' 2. Qty が同じ場合は priorityMap の優先度順（昇順：1 -> 2 -> 3 -> 4、定義外は 99）
+            Return splitCaseRuleList.OrderByDescending(Function(sd) sd.Qty) _
+                                .ThenBy(Function(sd) If(sd.QtyConditionType IsNot Nothing AndAlso priorityMap.ContainsKey(sd.QtyConditionType), priorityMap(sd.QtyConditionType), 99)).ToList()
 
         End Function
         ''' <summary>
