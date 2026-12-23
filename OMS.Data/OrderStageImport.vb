@@ -952,7 +952,7 @@ Namespace OMS.Data
                     shipto = ""
                     errMsg = ""
                     If _oderStageRepo.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False Then
-                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {m_ImpData(IntDataCnt).hinmokugyoNo}：{errMsg} : {customeritemNo}")
+                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {m_ImpData(IntDataCnt).hinmokugyoNo}：{errMsg} : {If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                         ErrFlg = True
                     End If
 
@@ -1599,7 +1599,7 @@ Namespace OMS.Data
                                 If spprocessType = 0 Then
                                     '特殊処理=0は、通常取引先
                                     If _oderStageRepo.GetProductCode(customerCode, customeritemNo, productcode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -1612,7 +1612,7 @@ Namespace OMS.Data
                                         infotypecode = If(csv.ColumnCount > mapResult.nSuzukiInfoTypeCode AndAlso mapResult.nSuzukiInfoTypeCode > -1, csv.GetField(mapResult.nSuzukiInfoTypeCode).Trim(), "")
                                     End If
                                     If _oderStageRepo.GetProductCode1(customerCode, customeritemNo, infotypecode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード{customerCode}　取込ファイル[{TorikomiFile} ]　row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -1634,7 +1634,7 @@ Namespace OMS.Data
                                     '    'ErrFlg = True
                                     'End If
                                     If _oderStageRepo.GetProductCode3(productCache, customerCode, customeritemNo, itemstatus, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -1676,7 +1676,7 @@ Namespace OMS.Data
                                         Not String.IsNullOrEmpty(customeritemNo) Then
                                     '処理区分=2:確定 または 3:納入指示で客先発注Noと客先品目Noがある場合のみ、重複チェックを行う
                                     If keyCounts.ContainsKey(uniqueKey) AndAlso keyCounts(uniqueKey) > 1 Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注No、客先品目Noが重複しています。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注No、客先品目Noが重複しています。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         '受注区分、客先発注No、客先品目Noが重複している場合は取込しない、エラーメッセージあり、ファイル移動もなし
                                         fileidx += 1
                                         errcnt += 1
@@ -1693,11 +1693,11 @@ Namespace OMS.Data
                                     strQtyValue = If(csv.ColumnCount > mapResult.nJutyuKubun AndAlso mapResult.nJutyuKubun > -1, csv.GetField(mapResult.nJutyuKubun).Trim(), "")
                                     If String.IsNullOrEmpty(strQtyValue) Then
                                         '必須チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     ElseIf Not Decimal.TryParse(strQtyValue, ordertype) Then
                                         '数値チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -1705,11 +1705,11 @@ Namespace OMS.Data
                                     strQtyValue = If(csv.ColumnCount > mapResult.nBunkatuKubun AndAlso mapResult.nBunkatuKubun > -1, csv.GetField(mapResult.nBunkatuKubun).Trim(), "")
                                     If String.IsNullOrEmpty(strQtyValue) Then
                                         '必須チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     ElseIf Not Decimal.TryParse(strQtyValue, proratedtype) Then
                                         '数値チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -1734,7 +1734,7 @@ Namespace OMS.Data
                                 If ordertype = 2 OrElse ordertype = 3 Then
                                     'ordertype = 1:内示は任意、2:確定と3：納入指示は必須
                                     If String.IsNullOrEmpty(customerorderNo) Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注Noが空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注Noが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -1751,7 +1751,7 @@ Namespace OMS.Data
                                             orderDate) Then
                                         ' 変換に失敗した場合（空文字や不正な値など）のデフォルト値
                                         orderDate = CDate("1900/01/01")
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注日が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注日が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -1761,7 +1761,7 @@ Namespace OMS.Data
                                 If String.IsNullOrEmpty(strTempDate) Then
                                     '必須チェック
                                     dueDate = CDate("1900/01/01")
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 Else
                                     If Not DateTime.TryParseExact(strTempDate, formats,
@@ -1770,7 +1770,7 @@ Namespace OMS.Data
                                             dueDate) Then
                                         ' 変換に失敗した場合（空文字や不正な値など）のデフォルト値
                                         dueDate = CDate("1900/01/01")
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -1782,11 +1782,11 @@ Namespace OMS.Data
                                 strQtyValue = If(csv.ColumnCount > mapResult.nJuyouSuu AndAlso mapResult.nJuyouSuu > -1, csv.GetField(mapResult.nJuyouSuu).Trim(), "")
                                 If String.IsNullOrEmpty(strQtyValue) Then
                                     '必須チェック
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 ElseIf Not Decimal.TryParse(strQtyValue, demandqty) Then
                                     '数値チェック
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が不正な値です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -1800,7 +1800,7 @@ Namespace OMS.Data
                                 selffcstdeleteflag = If(csv.ColumnCount > mapResult.nJishaYosokuDelFlag AndAlso mapResult.nJishaYosokuDelFlag > -1, csv.GetField(mapResult.nJishaYosokuDelFlag).Trim(), "")
                                 If selffcstflag = "Y" AndAlso String.IsNullOrEmpty(selffcstdeleteflag) Then
                                     'errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測フラグが'Y'ですが、自社予測削除フラグが取得できないか空です。")
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測削除フラグが空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測削除フラグが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -1860,7 +1860,7 @@ Namespace OMS.Data
                                 'If spprocessType <> 2 Then
                                 If spprocessType = 0 Then
                                     If _oderStageRepo.GetProductCode(customerCode, customeritemNo, productcode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -1871,7 +1871,7 @@ Namespace OMS.Data
                                         infotypecode = If(csv.ColumnCount > mapResult.nSuzukiInfoTypeCode AndAlso mapResult.nSuzukiInfoTypeCode > -1, csv.GetField(mapResult.nSuzukiInfoTypeCode).Trim(), "")
                                     End If
                                     If _oderStageRepo.GetProductCode1(customerCode, customeritemNo, infotypecode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -1887,7 +1887,7 @@ Namespace OMS.Data
                                     '    ErrFlg = True
                                     'End If
                                     If _oderStageRepo.GetProductCode3(productCache, customerCode, customeritemNo, itemstatus, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -1945,7 +1945,7 @@ Namespace OMS.Data
                                 shipto = ""
                                 errMsg = ""
                                 If _oderStageRepo.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False Then
-                                    errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                    errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -2420,7 +2420,7 @@ Namespace OMS.Data
                                 'Phase2対応
                                 If spprocessType = 0 Then
                                     If _oderStageRepo.GetProductCode(customerCode, customeritemNo, productcode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -2435,7 +2435,7 @@ Namespace OMS.Data
                                     End If
 
                                     If _oderStageRepo.GetProductCode1(customerCode, customeritemNo, infotypecode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -2457,7 +2457,7 @@ Namespace OMS.Data
                                     '    'ErrFlg = True
                                     'End If
                                     If _oderStageRepo.GetProductCode3(productCache, customerCode, customeritemNo, itemstatus, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         'fileidx += 1
                                         errcnt += 1
                                         '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -2497,7 +2497,7 @@ Namespace OMS.Data
                                         Not String.IsNullOrEmpty(customeritemNo) Then
                                     '処理区分=2:確定 または 3:納入指示で客先発注Noと客先品目Noがある場合のみ、重複チェックを行う
                                     If keyCounts.ContainsKey(uniqueKey) AndAlso keyCounts(uniqueKey) > 1 Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注No、客先品目Noが重複しています。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注No、客先品目Noが重複しています。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         '受注区分、客先発注No、客先品目Noが重複している場合は取込しない、エラーメッセージあり、ファイル移動もなし
                                         fileidx += 1
                                         errcnt += 1
@@ -2514,11 +2514,11 @@ Namespace OMS.Data
                                     strQtyValue = If(mapResult.nJutyuKubun > 0, xlRow.Cell(mapResult.nJutyuKubun).GetValue(Of String)().Trim(), "")
                                     If String.IsNullOrEmpty(strQtyValue) Then
                                         '必須チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     ElseIf Not Decimal.TryParse(strQtyValue, ordertype) Then
                                         '数値チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
 
                                     End If
@@ -2527,11 +2527,11 @@ Namespace OMS.Data
                                     strQtyValue = If(mapResult.nBunkatuKubun > 0, xlRow.Cell(mapResult.nBunkatuKubun).GetValue(Of String)().Trim(), "")
                                     If String.IsNullOrEmpty(strQtyValue) Then
                                         '必須チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     ElseIf Not Decimal.TryParse(strQtyValue, proratedtype) Then
                                         '数値チェック
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：分割区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
 
                                     End If
@@ -2557,7 +2557,7 @@ Namespace OMS.Data
                                 If ordertype = 2 OrElse ordertype = 3 Then
                                     'ordertype = 1:内示は任意、2:確定と3：納入指示は必須
                                     If String.IsNullOrEmpty(customerorderNo) Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注Noが空です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：客先発注Noが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -2574,7 +2574,7 @@ Namespace OMS.Data
                                                 orderDate) Then
                                         ' 変換に失敗した場合（空文字や不正な値など）のデフォルト値
                                         orderDate = CDate("1900/01/01")
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注日が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：受注日が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -2584,7 +2584,7 @@ Namespace OMS.Data
                                 If String.IsNullOrEmpty(strTempDate) Then
                                     '必須チェック
                                     dueDate = CDate("1900/01/01")
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 Else
                                     If Not DateTime.TryParseExact(strTempDate, formats,
@@ -2593,7 +2593,7 @@ Namespace OMS.Data
                                             dueDate) Then
                                         ' 変換に失敗した場合（空文字や不正な値など）のデフォルト値
                                         dueDate = CDate("1900/01/01")
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が不正な値です。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：希望納期が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -2605,11 +2605,11 @@ Namespace OMS.Data
                                 strQtyValue = If(mapResult.nJuyouSuu > 0, xlRow.Cell(mapResult.nJuyouSuu).GetValue(Of String)().Trim(), "")
                                 If String.IsNullOrEmpty(strQtyValue) Then
                                     '必須チェック
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 ElseIf Not Decimal.TryParse(strQtyValue, demandqty) Then
                                     '数値チェック
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が不正な値です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：需要数が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -2623,7 +2623,7 @@ Namespace OMS.Data
                                 selffcstdeleteflag = If(mapResult.nJishaYosokuDelFlag > 0, xlRow.Cell(mapResult.nJishaYosokuDelFlag).GetValue(Of String)().Trim(), "")
                                 If selffcstflag = "Y" AndAlso String.IsNullOrEmpty(selffcstdeleteflag) Then
                                     'errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測フラグが'Y'ですが、自社予測削除フラグが取得できないか空です。")
-                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測削除フラグが空です。:{customeritemNo}")
+                                    errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：自社予測削除フラグが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -2684,7 +2684,7 @@ Namespace OMS.Data
                                 'If spprocessType <> 2 Then
                                 If spprocessType = 0 Then
                                     If _oderStageRepo.GetProductCode(customerCode, customeritemNo, productcode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -2695,7 +2695,7 @@ Namespace OMS.Data
                                         infotypecode = If(mapResult.nSuzukiInfoTypeCode > 0, xlRow.Cell(mapResult.nSuzukiInfoTypeCode).GetValue(Of String)().Trim(), "")
                                     End If
                                     If _oderStageRepo.GetProductCode1(customerCode, customeritemNo, infotypecode, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -2710,7 +2710,7 @@ Namespace OMS.Data
                                     '    ErrFlg = True
                                     'End If
                                     If _oderStageRepo.GetProductCode3(productCache, customerCode, customeritemNo, itemstatus, itemNo, errMsg) = False Then
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
                                 End If
@@ -2766,7 +2766,7 @@ Namespace OMS.Data
                                 shipto = ""
                                 errMsg = ""
                                 If _oderStageRepo.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False Then
-                                    errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{customeritemNo}")
+                                    errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {fileidx}：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     ErrFlg = True
                                 End If
 
@@ -3263,7 +3263,7 @@ Namespace OMS.Data
                                     If mapResult.mKyakusakiHinmokuNo = "" Then
                                         errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　{errMsg} (マッピングマスタ未登録)")
                                     Else
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：{errMsg} :{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：{errMsg} :{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     errcnt += 1
                                     '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
@@ -3339,27 +3339,27 @@ Namespace OMS.Data
                                     '客先品目No
                                     customeritemNo = SafeVarcharLength(customeritemNo, 45, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：客先品目Noが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：客先品目Noが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '製品コード
                                     productcode = SafeVarcharLength(productcode, 45, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：製品コードが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：製品コードが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '品目No
                                     itemNo = SafeVarcharLength(itemNo, 45, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：品目Noが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：品目Noが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '需要単位
                                     demandunit = SafeVarcharLength(demandunit, 4, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：需要単位が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：需要単位が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '出荷在庫場所
                                     shipstocklocation = SafeVarcharLength(shipstocklocation, 25, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：出荷在庫場所が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：出荷在庫場所が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3432,7 +3432,7 @@ Namespace OMS.Data
                                         If mapResult.mJuyouSuu = "" Then
                                             errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　需要数が取得できません。 (マッピングマスタ未登録)")
                                         Else
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：需要数が不正な値です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：需要数が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         ErrFlg = True
                                     End If
@@ -3443,7 +3443,7 @@ Namespace OMS.Data
                                         Not String.IsNullOrEmpty(customeritemNo) Then
                                         '処理区分=2:確定 または 3:納入指示で客先発注Noと客先品目Noがある場合のみ、重複チェックを行う
                                         If keyCounts.ContainsKey(uniqueKey) AndAlso keyCounts(uniqueKey) > 1 Then
-                                            errors.Add($" 取引先コード：{customerCode} 取込ファイル：[{TorikomiFile} ] セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注No、客先品目Noが重複しています。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode} 取込ファイル：[{TorikomiFile} ] セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注No、客先品目Noが重複しています。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             '受注区分、客先発注No、客先品目Noが重複している場合は取込しない
                                             errcnt += 1
                                             Continue For
@@ -3460,7 +3460,7 @@ Namespace OMS.Data
                                     '需要数
                                     demandqty = Convert.ToDecimal(SafeVarcharLength(demandqty.ToString(), 10, isTruncated))
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：需要数が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：需要数が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3477,14 +3477,14 @@ Namespace OMS.Data
                                         If String.IsNullOrEmpty(strQtyValue) Then
                                             '必須チェック
                                             If mapResult.mJutyuKubun = "" Then
-                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　受注区分が取得できません。 (マッピングマスタ未登録):{customeritemNo}")
+                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　受注区分が取得できません。 (マッピングマスタ未登録):{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             Else
-                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が空です。:{customeritemNo}")
+                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             End If
                                             ErrFlg = True
                                         ElseIf Not Decimal.TryParse(strQtyValue, ordertype) Then
                                             '数値チェック
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が不正な値です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             ErrFlg = True
                                         End If
 
@@ -3494,7 +3494,7 @@ Namespace OMS.Data
                                         '受注区分
                                         ordertype = SafeVarcharLength(ordertype, 1, isTruncated)
                                         If isTruncated = True Then
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：受注区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         '-----------------
 
@@ -3510,12 +3510,12 @@ Namespace OMS.Data
                                             If mapResult.mBunkatuKubun = "" Then
                                                 errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　分割区分が取得できません。 (マッピングマスタ未登録)")
                                             Else
-                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が空です。:{customeritemNo}")
+                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             End If
                                             ErrFlg = True
                                         ElseIf Not Decimal.TryParse(strQtyValue, proratedtype) Then
                                             '数値チェック
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が不正な値です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             ErrFlg = True
                                         End If
 
@@ -3525,7 +3525,7 @@ Namespace OMS.Data
                                         '分割区分
                                         proratedtype = SafeVarcharLength(proratedtype, 1, isTruncated)
                                         If isTruncated = True Then
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：分割区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         '-----------------
 
@@ -3549,12 +3549,12 @@ Namespace OMS.Data
                                         '受注区分
                                         ordertype = SafeVarcharLength(ordertype, 1, isTruncated)
                                         If isTruncated = True Then
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　受注区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　受注区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         '分割区分
                                         proratedtype = SafeVarcharLength(proratedtype, 1, isTruncated)
                                         If isTruncated = True Then
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　分割区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　分割区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         '-----------------
 
@@ -3575,7 +3575,7 @@ Namespace OMS.Data
                                             If mapResult.mKyakusakiHattyuNo = "" Then
                                                 errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　客先発注Noが取得できません。 (マッピングマスタ未登録)")
                                             Else
-                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注Noが空です。:{customeritemNo}")
+                                                errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注Noが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             End If
                                             ErrFlg = True
                                         End If
@@ -3587,7 +3587,7 @@ Namespace OMS.Data
                                     '客先発注No
                                     customerorderNo = SafeVarcharLength(customerorderNo, 40, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注Noが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：客先発注Noが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3603,7 +3603,7 @@ Namespace OMS.Data
                                         If mapResult.mKibouNouki = "" Then
                                             errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　希望納期が取得できません。 (マッピングマスタ未登録)")
                                         Else
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：希望納期が空です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：希望納期が空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         ErrFlg = True
                                     Else
@@ -3613,7 +3613,7 @@ Namespace OMS.Data
                                             dueDate) Then
                                             ' 変換に失敗した場合（空文字や不正な値など）のデフォルト値
                                             dueDate = CDate("1900/01/01")
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：希望納期が不正な値です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：希望納期が不正な値です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                             ErrFlg = True
                                         End If
                                     End If
@@ -3635,7 +3635,7 @@ Namespace OMS.Data
                                     '自社予測フラグ
                                     selffcstflag = SafeVarcharLength(selffcstflag, 1, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測フラグが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測フラグが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3650,7 +3650,7 @@ Namespace OMS.Data
                                         If mapResult.mJishaYosokuDelFlag = "" Then
                                             errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　自社予測削除フラグが取得できません。 (マッピングマスタ未登録)")
                                         Else
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測削除フラグが空です。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測削除フラグが空です。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                         ErrFlg = True
                                     End If
@@ -3661,7 +3661,7 @@ Namespace OMS.Data
                                     '自社予測削除フラグ
                                     selffcstdeleteflag = SafeVarcharLength(selffcstdeleteflag, 1, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測削除フラグが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：自社予測削除フラグが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3714,9 +3714,9 @@ Namespace OMS.Data
                                     currencycode = SafeVarcharLength(currencycode, 3, isTruncated)
                                     If isTruncated = True Then
                                         If mapResult.mTukaCode <> "" Then
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：通貨コードが桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：通貨コードが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         Else
-                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　通貨コードが桁数超過のためトリミングされました。:{customeritemNo}")
+                                            errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　通貨コードが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         End If
                                     End If
                                     '-----------------
@@ -3735,7 +3735,7 @@ Namespace OMS.Data
                                     'コメント
                                     remarks = SafeVarcharLength(remarks, 45, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：コメントが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：コメントが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3753,7 +3753,7 @@ Namespace OMS.Data
                                     '納入先コード
                                     deliverycode = SafeVarcharLength(deliverycode, 25, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：納入先コードが桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：納入先コードが桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3764,7 +3764,7 @@ Namespace OMS.Data
                                     If _oderStageRepo.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False Then
                                         'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：{errMsg}")
                                         'errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　{errMsg}")
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：{errMsg}:{customeritemNo}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：{errMsg}:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                         ErrFlg = True
                                     End If
 
@@ -3774,7 +3774,7 @@ Namespace OMS.Data
                                     '出荷先
                                     shipto = SafeVarcharLength(shipto, 25, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：出荷先が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：出荷先が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3792,7 +3792,7 @@ Namespace OMS.Data
                                     '取引先情報区分
                                     customerinfotype = SafeVarcharLength(customerinfotype, 50, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：取引先情報区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & xlRow.RowNumber} ：取引先情報区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3830,7 +3830,7 @@ Namespace OMS.Data
                                     '消込条件区分
                                     reconciletype = SafeVarcharLength(reconciletype, 1, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：消込条件区分が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：消込条件区分が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -3849,7 +3849,7 @@ Namespace OMS.Data
                                     '請求先
                                     billingto = SafeVarcharLength(billingto, 25, isTruncated)
                                     If isTruncated = True Then
-                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：請求先が桁数超過のためトリミングされました。:{customeritemNo}")
+                                        errors.Add($" 取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {xlRow.Cell(intColIdx).Address.ColumnLetter & intRowidx} ：請求先が桁数超過のためトリミングされました。:{If(String.IsNullOrEmpty(customeritemNo), productcode, customeritemNo)}")
                                     End If
                                     '-----------------
 
@@ -4108,13 +4108,13 @@ Namespace OMS.Data
                     customerItemNo = row("客先品目No")
                     If (customerItemNo = "") Then
                         errMsg = "客先品目Noが不正な値です。:{customerItemNo}"
-                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg} ")
+                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                         ErrFlg = True
                         ' このエラーは 以降のチェックをパス
                         ItemNoErrorFlag = True
                     End If
                     If (reps.GetProductCode(customerCode, customerItemNo, productCode, itemNo, errMsg) = False) Then
-                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                         ErrFlg = True
                         ' このエラーは 以降のチェックをパス
                         ItemNoErrorFlag = True
@@ -4138,7 +4138,7 @@ Namespace OMS.Data
                         If (ddate = "") Then
                             ddate = CDate("1900/01/01").ToString("yyyyMMdd")
                             errMsg = "希望納期が不正な値です。"
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
                         dtcvt = DateTime.ParseExact(ddate, "yyyyMMdd", Nothing)
@@ -4149,7 +4149,7 @@ Namespace OMS.Data
                         If (dqty = "") Then
                             dqty = 0
                             errMsg = "需要数が不正な値です。"
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
                         demandQty = Long.Parse(dqty)
@@ -4163,7 +4163,7 @@ Namespace OMS.Data
                         If (selfFcstFlag = "") Then
                             selfFcstFlag = "N"
                             errMsg = "ASTI追加内示フラグが不正な値です。"
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
 
@@ -4171,32 +4171,32 @@ Namespace OMS.Data
                         If (selfFcstDeleteFlag = "") Then
                             selfFcstDeleteFlag = "N"
                             errMsg = "ASTI追加内示削除フラグが不正な値です。"
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
 
                         ' Field 検索
                         If (reps.GetShipTo(customerCode, deliverycode, shipto, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
 
                         If (reps.GetDemandUnit(productCode, demandunit, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
                         If (reps.GetCurrencyCode(customerCode, currencycode, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                         End If
                         If (reps.GetShipStockLocation(productCode, shipstocklocation, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                             ErrFlg = True
                         End If
                         If (reps.GetProratedType(CustomerSettingId, FolderType, proratedType, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                         End If
                         If (reps.GetReconcileType(CustomerSettingId, FolderType, reconciletype, errMsg) = False) Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{customerItemNo}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {recordIdx}：{errMsg}:{If(String.IsNullOrEmpty(customerItemNo), productCode, customerItemNo)}")
                         End If
 
                         ' 固定値 1: 内示 2: 確定 3: それ以外

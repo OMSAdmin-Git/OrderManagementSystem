@@ -1317,7 +1317,7 @@ Namespace Pages.Orders
                 Dim idSelectList = idList.Distinct().ToList()
                 Dim fileList As List(Of String) = New List(Of String)()
                 Dim filename = IO.Path.Combine(Server.MapPath("~/App_Data/Files/"), GetExcelFilename())
-                Dim additionalparam = "ORDER BY customer_setting_id, customer_item_no, due_date "
+                Dim additionalparam = "AND demand_qty <> 0 ORDER BY customer_setting_id, customer_item_no, due_date "
                 'Dim registerdOrders = repo.ToClass(repo.GetRegisteredOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, "PLAN_SET", idSelectList, additionalparam))
                 Dim registerdOrders = repo.ToClass(repo.GetRegisteredOrders(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, "", idSelectList, additionalparam))
                 count = registerdOrders.Count

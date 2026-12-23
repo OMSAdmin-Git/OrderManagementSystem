@@ -388,14 +388,6 @@ Namespace Pages.Orders
                 Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
                 'Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
 #End If
-                ' 2026/12/15 有効 条件 希望納期 < 受注日  
-                sysDate = order_date
-                Dim pastErrorRows = repos.GetOrderStage(conn, tran, OrderStageRepository.OrdersTable.ProductPlan, status:="POST_PLAN_DUE_SET", activeFlag:="N",
-                            additionalConditions:="AND TRUNC(order_date) >  TRUNC(due_date) AND TRUNC(due_date) >  TRUNC(sysDate) AND (TRUNC(ship_schedulr_date) <  TRUNC(effective_date) AND TRUNC(ship_schedulr_date) >  TRUNC(effective_date)) AND order_type > 1 ORDER BY customer_setting_id, customer_item_no, due_dat")
-#Else
-                Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(due_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
-                'Dim pastErrorRows = repos.GetOrderStage(conn, tran, status:="POST_PLAN_DUE_SET", activeFlag:="N", additionalConditions:=" AND TRUNC(ship_scheduled_date) <  TRUNC(order_date) ORDER BY customer_setting_id, customer_item_no, due_date ")
-#End If
                 pastErrorCnt = pastErrorRows.Rows.Count
                 If (pastErrorRows.Rows.Count <> 0) Then
                     errors.Add(OrderProductionPlanExcelFile.PastDateErrorExcelOut(strPath, FileDate, repos.ToClass(pastErrorRows)))
@@ -447,7 +439,8 @@ Namespace Pages.Orders
                                 FROM prod_plan_stra_view 
                                 WHERE demand_status = 'F' 
                                 AND CUSTOMER_CODE = {fok.CustomerCode} 
-                                AND CUSTOMER_SETTING_ID = {fok.CustomerSettingId} 
+                                AND CUSTOMER_SETTING_ID = {fok.CustomerSettingId}
+                                AND demand_qty <> 0 
                                 -- AND = {fok.ProfitCenter} 
                                 ORDER BY customer_setting_id, customer_item_no, due_date 
                                 "
@@ -484,6 +477,7 @@ Namespace Pages.Orders
                                 WHERE demand_status = 'O' 
                                 AND CUSTOMER_CODE = {fok.CustomerCode} 
                                 AND CUSTOMER_SETTING_ID = {fok.CustomerSettingId} 
+                                AND demand_qty <> 0 
                                 -- AND = {fok.ProfitCenter} 
                                 ORDER BY customer_setting_id, customer_item_no, due_date 
                                 "

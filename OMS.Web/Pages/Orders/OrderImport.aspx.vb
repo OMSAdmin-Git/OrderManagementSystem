@@ -266,6 +266,7 @@ Namespace Pages.Orders
             '取込ファイル保持用
             Dim TorikomiFile As String = ""
             Dim suzukiSuccess As Boolean = False
+            Dim isSuzukiEdi As Boolean = False
 
             If errors.Count = 0 Then
 
@@ -610,7 +611,6 @@ Namespace Pages.Orders
                                 If spprocesstype = 1 Then
                                     ' ファイル種別判定: スズキ4桁EDIコードを持つか確認
                                     Dim fileExt As String = Path.GetExtension(strWorkFile).ToLowerInvariant()
-                                    Dim isSuzukiEdi As Boolean = False
                                     If fileExt <> ".xlsx" Then
                                         Dim peekCode As String = OMS.Business.Services.SuzukiCsvParser.PeekInfoTypeCode(strWorkFile)
                                         If Not String.IsNullOrEmpty(peekCode) AndAlso peekCode.Length = 4 AndAlso OMS.Business.Services.SuzukiPreImportService.SupportedInfoCodes.Contains(peekCode) Then
@@ -996,7 +996,8 @@ Namespace Pages.Orders
                     lblImportError.Text = alreadyText & "<br/>" & addText
                 End If
                 ' Suzuki のエラーの場合メッセージ fotter が表示されないため
-                If (Not suzukiSuccess) Then
+                If (isSuzukiEdi And Not suzukiSuccess) Then
+
                     Dim keyText = "対象データが1件も無いため破棄してください。"
                     Dim fileText = ""
                     Dim exists As Boolean = nodata.Any(Function(s) s IsNot Nothing AndAlso s.Contains(keyText))
