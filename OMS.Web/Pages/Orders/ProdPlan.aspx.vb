@@ -851,10 +851,10 @@ Namespace Pages.Orders
                                                                     Dim roundup = ans.roundedUp     ' 注文/day
                                                                     Dim days = ans.days             ' 期間
                                                                     Dim fraction = ans.fraction     ' 端数
-                                                                    'If (splitRationType = 2) Then
-                                                                    '    days -= 1
-                                                                    'End If
-                                                                    For cnt = 0 To 1
+                                                                'If (splitRationType = 2) Then
+                                                                '    days -= 1
+                                                                'End If
+                                                                For cnt = 0 To 1
                                                                         'Dim setDay = GetDesignationDay(calender, "W", cnt * (businessDay / 2))
                                                                         Dim offsetDays = Math.Ceiling(CDbl(businessDay) / CDbl(2))
                                                                         Dim setDay = businessDayList(cnt * offsetDays).DefDate

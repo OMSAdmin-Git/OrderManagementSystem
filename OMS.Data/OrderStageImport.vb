@@ -503,7 +503,7 @@ Namespace OMS.Data
                         '    'fileidx += 1
                         'End If
                         If _oderStageRepo.GetProductCode3(productCache, customerCode, wkcustomeritemNo, currentStatus, itemNo, errMsg) = False Then
-                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {currentHinmokugyoNo}：{errMsg}")
+                            errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　Row {currentHinmokugyoNo}：{errMsg}: {wkcustomeritemNo}")
                             errcnt += 1
                             '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる
                             'ErrFlg = True
@@ -541,42 +541,41 @@ Namespace OMS.Data
                         Dim HenkouKubun1 As String = StrLine.Substring(1 - 1, 1).Trim()
 
                         If HenkouKubun1 <> "" Then
-
                             ' 初回のみ ReDim m_ImpData(0) をそのまま使い、2回目以降は配列を拡張する
                             If isFirstRow Then
-                                'ReDim m_ImpData(0)
-                                isFirstRow = False
-                            Else
-                                ReDim Preserve m_ImpData(UBound(m_ImpData) + 1)
-                            End If
+                                    'ReDim m_ImpData(0)
+                                    isFirstRow = False
+                                Else
+                                    ReDim Preserve m_ImpData(UBound(m_ImpData) + 1)
+                                End If
 
-                            'ヘッダ情報をセット
-                            m_ImpData(UBound(m_ImpData)).hakkobi = currentHakkobi                                   '発行日
-                            m_ImpData(UBound(m_ImpData)).hakkojikan = currentHakkojikan                             '発行時間
-                            m_ImpData(UBound(m_ImpData)).customercode = currentCostomercode                         '得意先コード
+                                'ヘッダ情報をセット
+                                m_ImpData(UBound(m_ImpData)).hakkobi = currentHakkobi                                   '発行日
+                                m_ImpData(UBound(m_ImpData)).hakkojikan = currentHakkojikan                             '発行時間
+                                m_ImpData(UBound(m_ImpData)).customercode = currentCostomercode                         '得意先コード
 
-                            '品目情報をセット
-                            m_ImpData(UBound(m_ImpData)).siyosha = currentSiyosha                                   '使用者
-                            m_ImpData(UBound(m_ImpData)).status = currentStatus                                     '品目ステータス
-                            m_ImpData(UBound(m_ImpData)).customeritemNo = currentCustomeritemNo                     '旧体系部品番号(客先品目No)
-                            m_ImpData(UBound(m_ImpData)).customeritemNoConv = wkcustomeritemNo.Trim()                      'ハイフォン加工後の客先品目No
-                            m_ImpData(UBound(m_ImpData)).itemNo = itemNo                                            'ASTI品番
-                            m_ImpData(UBound(m_ImpData)).nonyuplat = currentNonyuplat                               '納入プラットフォーム
-                            m_ImpData(UBound(m_ImpData)).yokisyuuyousuu = currentYokisyuuyousuu                     '荷姿収容数
-                            m_ImpData(UBound(m_ImpData)).yokibangou = currentYokibangou                             '荷姿コード
+                                '品目情報をセット
+                                m_ImpData(UBound(m_ImpData)).siyosha = currentSiyosha                                   '使用者
+                                m_ImpData(UBound(m_ImpData)).status = currentStatus                                     '品目ステータス
+                                m_ImpData(UBound(m_ImpData)).customeritemNo = currentCustomeritemNo                     '旧体系部品番号(客先品目No)
+                                m_ImpData(UBound(m_ImpData)).customeritemNoConv = wkcustomeritemNo.Trim()                      'ハイフォン加工後の客先品目No
+                                m_ImpData(UBound(m_ImpData)).itemNo = itemNo                                            'ASTI品番
+                                m_ImpData(UBound(m_ImpData)).nonyuplat = currentNonyuplat                               '納入プラットフォーム
+                                m_ImpData(UBound(m_ImpData)).yokisyuuyousuu = currentYokisyuuyousuu                     '荷姿収容数
+                                m_ImpData(UBound(m_ImpData)).yokibangou = currentYokibangou                             '荷姿コード
 
-                            'オーダ情報を取込データから取得
-                            m_ImpData(UBound(m_ImpData)).ordersikibetuNo = StrLine.Substring(3 - 1, 5).Trim()      'オーダー識別番号1
-                            m_ImpData(UBound(m_ImpData)).nonyusijibi = StrLine.Substring(10 - 1, 8).Trim()         '納入指示日1
-                            m_ImpData(UBound(m_ImpData)).nonyujikan = StrLine.Substring(18 - 1, 4).Trim()          '納入時間1
-                            m_ImpData(UBound(m_ImpData)).nonyusijisu = StrLine.Substring(22 - 1, 6).Trim()         '納入指示数1
-                            m_ImpData(UBound(m_ImpData)).cardkubun = StrLine.Substring(29 - 1, 1).Trim()           'カード区分1
-                            m_ImpData(UBound(m_ImpData)).naijikubun = StrLine.Substring(30 - 1, 1).Trim()          '内示区分1
-                            m_ImpData(UBound(m_ImpData)).icdenpyoNo = StrLine.Substring(33 - 1, 5).Trim()          'IC伝票No1
-                            m_ImpData(UBound(m_ImpData)).nohinshoNo = StrLine.Substring(60 - 1, 15).Trim()         '納品書番号1
+                                'オーダ情報を取込データから取得
+                                m_ImpData(UBound(m_ImpData)).ordersikibetuNo = StrLine.Substring(3 - 1, 5).Trim()      'オーダー識別番号1
+                                m_ImpData(UBound(m_ImpData)).nonyusijibi = StrLine.Substring(10 - 1, 8).Trim()         '納入指示日1
+                                m_ImpData(UBound(m_ImpData)).nonyujikan = StrLine.Substring(18 - 1, 4).Trim()          '納入時間1
+                                m_ImpData(UBound(m_ImpData)).nonyusijisu = StrLine.Substring(22 - 1, 6).Trim()         '納入指示数1
+                                m_ImpData(UBound(m_ImpData)).cardkubun = StrLine.Substring(29 - 1, 1).Trim()           'カード区分1
+                                m_ImpData(UBound(m_ImpData)).naijikubun = StrLine.Substring(30 - 1, 1).Trim()          '内示区分1
+                                m_ImpData(UBound(m_ImpData)).icdenpyoNo = StrLine.Substring(33 - 1, 5).Trim()          'IC伝票No1
+                                m_ImpData(UBound(m_ImpData)).nohinshoNo = StrLine.Substring(60 - 1, 15).Trim()         '納品書番号1
 
-                            m_ImpData(UBound(m_ImpData)).hinmokugyoNo = currentHinmokugyoNo                        '品目情報行番号
-                            m_ImpData(UBound(m_ImpData)).ordergyoNo = fileidx                                      'オーダー情報行番号
+                                m_ImpData(UBound(m_ImpData)).hinmokugyoNo = currentHinmokugyoNo                        '品目情報行番号
+                                m_ImpData(UBound(m_ImpData)).ordergyoNo = fileidx                                      'オーダー情報行番号
 
                         End If
 
@@ -598,34 +597,33 @@ Namespace OMS.Data
                             Else
                                 ReDim Preserve m_ImpData(UBound(m_ImpData) + 1)
                             End If
-
                             'ヘッダ情報をセット
                             m_ImpData(UBound(m_ImpData)).hakkobi = currentHakkobi                                   '発行日
-                            m_ImpData(UBound(m_ImpData)).hakkojikan = currentHakkojikan                             '発行時間
-                            m_ImpData(UBound(m_ImpData)).customercode = currentCostomercode                         '得意先コード
+                                m_ImpData(UBound(m_ImpData)).hakkojikan = currentHakkojikan                             '発行時間
+                                m_ImpData(UBound(m_ImpData)).customercode = currentCostomercode                         '得意先コード
 
-                            '品目情報をセット
-                            m_ImpData(UBound(m_ImpData)).siyosha = currentSiyosha                                   '使用者
-                            m_ImpData(UBound(m_ImpData)).status = currentStatus                                     '品目ステータス
-                            m_ImpData(UBound(m_ImpData)).customeritemNo = currentCustomeritemNo                     '旧体系部品番号(客先品目No)
-                            m_ImpData(UBound(m_ImpData)).customeritemNoConv = wkcustomeritemNo                      'ハイフォン加工後の客先品目No
-                            m_ImpData(UBound(m_ImpData)).itemNo = itemNo                                            'ASTI品番
-                            m_ImpData(UBound(m_ImpData)).nonyuplat = currentNonyuplat                               '納入プラットフォーム
-                            m_ImpData(UBound(m_ImpData)).yokisyuuyousuu = currentYokisyuuyousuu                     '荷姿収容数
-                            m_ImpData(UBound(m_ImpData)).yokibangou = currentYokibangou                             '荷姿コード
+                                '品目情報をセット
+                                m_ImpData(UBound(m_ImpData)).siyosha = currentSiyosha                                   '使用者
+                                m_ImpData(UBound(m_ImpData)).status = currentStatus                                     '品目ステータス
+                                m_ImpData(UBound(m_ImpData)).customeritemNo = currentCustomeritemNo                     '旧体系部品番号(客先品目No)
+                                m_ImpData(UBound(m_ImpData)).customeritemNoConv = wkcustomeritemNo                      'ハイフォン加工後の客先品目No
+                                m_ImpData(UBound(m_ImpData)).itemNo = itemNo                                            'ASTI品番
+                                m_ImpData(UBound(m_ImpData)).nonyuplat = currentNonyuplat                               '納入プラットフォーム
+                                m_ImpData(UBound(m_ImpData)).yokisyuuyousuu = currentYokisyuuyousuu                     '荷姿収容数
+                                m_ImpData(UBound(m_ImpData)).yokibangou = currentYokibangou                             '荷姿コード
 
-                            'オーダ情報を取込データから取得
-                            m_ImpData(UBound(m_ImpData)).ordersikibetuNo = StrLine.Substring(89 - 1, 5).Trim()     'オーダー識別番号2
-                            m_ImpData(UBound(m_ImpData)).nonyusijibi = StrLine.Substring(96 - 1, 8).Trim()         '納入指示日2
-                            m_ImpData(UBound(m_ImpData)).nonyujikan = StrLine.Substring(104 - 1, 4).Trim()         '納入時間2
-                            m_ImpData(UBound(m_ImpData)).nonyusijisu = StrLine.Substring(108 - 1, 6).Trim()        '納入指示数2
-                            m_ImpData(UBound(m_ImpData)).cardkubun = StrLine.Substring(115 - 1, 1).Trim()          'カード区分2
-                            m_ImpData(UBound(m_ImpData)).naijikubun = StrLine.Substring(116 - 1, 1).Trim()         '内示区分2
-                            m_ImpData(UBound(m_ImpData)).icdenpyoNo = StrLine.Substring(119 - 1, 5).Trim()         'IC伝票No2
-                            m_ImpData(UBound(m_ImpData)).nohinshoNo = StrLine.Substring(146 - 1, 15).Trim()        '納品書番号2
+                                'オーダ情報を取込データから取得
+                                m_ImpData(UBound(m_ImpData)).ordersikibetuNo = StrLine.Substring(89 - 1, 5).Trim()     'オーダー識別番号2
+                                m_ImpData(UBound(m_ImpData)).nonyusijibi = StrLine.Substring(96 - 1, 8).Trim()         '納入指示日2
+                                m_ImpData(UBound(m_ImpData)).nonyujikan = StrLine.Substring(104 - 1, 4).Trim()         '納入時間2
+                                m_ImpData(UBound(m_ImpData)).nonyusijisu = StrLine.Substring(108 - 1, 6).Trim()        '納入指示数2
+                                m_ImpData(UBound(m_ImpData)).cardkubun = StrLine.Substring(115 - 1, 1).Trim()          'カード区分2
+                                m_ImpData(UBound(m_ImpData)).naijikubun = StrLine.Substring(116 - 1, 1).Trim()         '内示区分2
+                                m_ImpData(UBound(m_ImpData)).icdenpyoNo = StrLine.Substring(119 - 1, 5).Trim()         'IC伝票No2
+                                m_ImpData(UBound(m_ImpData)).nohinshoNo = StrLine.Substring(146 - 1, 15).Trim()        '納品書番号2
 
-                            m_ImpData(UBound(m_ImpData)).hinmokugyoNo = currentHinmokugyoNo                        '品目情報行番号
-                            m_ImpData(UBound(m_ImpData)).ordergyoNo = fileidx                                      'オーダー情報行番号
+                                m_ImpData(UBound(m_ImpData)).hinmokugyoNo = currentHinmokugyoNo                        '品目情報行番号
+                                m_ImpData(UBound(m_ImpData)).ordergyoNo = fileidx                                      'オーダー情報行番号
 
                         End If
 
@@ -3119,7 +3117,7 @@ Namespace OMS.Data
                                     If mapResult.mKyakusakiHinmokuNo = "" Then
                                         errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　{errMsg} (マッピングマスタ未登録)")
                                     Else
-                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：{errMsg}")
+                                        errors.Add($"取引先コード：{customerCode}　取込ファイル：[{TorikomiFile} ]　セル名 {objSheet.Cell(mapResult.mKyakusakiHinmokuNo).Address.ColumnLetter & xlRow.RowNumber} ：{errMsg}: {If(String.IsNullOrEmpty(preCustomerItemNo), itemNo, preCustomerItemNo)}")
                                     End If
                                     errcnt += 1
                                     '品目Noが取得できなかった場合、エラーメッセージあり、エラーカウントする、また品目NoのPCも取得できないのでこの先のPC一致チェックで取込対象外となる

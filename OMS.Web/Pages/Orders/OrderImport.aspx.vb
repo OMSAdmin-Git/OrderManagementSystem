@@ -662,6 +662,8 @@ Namespace Pages.Orders
                                             errors.Add($"顧客設定ID:{customerSettingId}:MAPPINNG_PROFILE_MSTに未登録")
                                             Continue For
                                         End If
+                                        ' 重複エラーをまとめる
+                                        errors = errors.Distinct().ToList()
                                     End If
 
                                 ElseIf mapResult Is Nothing AndAlso spprocesstype = 2 AndAlso folderType = 4 Then
@@ -686,6 +688,8 @@ Namespace Pages.Orders
                                                                 errors,
                                                                 rowsForTemp2)
 
+                                    ' 重複エラーをまとめる
+                                    errors = errors.Distinct().ToList()
                                     'blnflg = True
 
                                 ElseIf mapResult IsNot Nothing AndAlso (spprocesstype = 0 OrElse
@@ -714,6 +718,8 @@ Namespace Pages.Orders
                                                                 rowsForTemp2,
                                                                 mapResult)
 
+                                    ' 重複エラーをまとめる
+                                    errors = errors.Distinct().ToList()
                                     'blnflg = True
 
                                     'ElseIf mapResult Is Nothing AndAlso spprocesstype = 3 AndAlso folderType <> 4 Then
@@ -737,8 +743,8 @@ Namespace Pages.Orders
                                                                                             errors,
                                                                                             rowsForTemp2)
 
-                                    ' 同じ内容を削除する
                                     errcnt = errors.Distinct().Count()
+                                    ' 重複エラーをまとめる
                                     errors = errors.Distinct().ToList()
                                     'blnflg = True
 
