@@ -503,13 +503,13 @@ Namespace Pages.Masters.ProdPlanRule
                 ' 分割パターンマスタ
                 '============================================================================================
 
-                'pgIdDetail = "Delete"
-                'For Each r As DataRow In dt.Select(Nothing, Nothing, DataViewRowState.Deleted)
-                '    Dim splitCaseId As String = r("SplitCaseId", DataRowVersion.Original).ToString()
-                '    If Not String.IsNullOrEmpty(splitCaseId) Then
-                '        repo.DeleteSplitCase(splitCaseId:=splitCaseId)
-                '    End If
-                'Next
+                pgIdDetail = "Delete"
+                For Each r As DataRow In dt.Select(Nothing, Nothing, DataViewRowState.Deleted)
+                    Dim splitCaseId As String = r("SplitCaseId", DataRowVersion.Original).ToString()
+                    If Not String.IsNullOrEmpty(splitCaseId) Then
+                        repo.DeleteSplitCase(splitCaseId:=splitCaseId)
+                    End If
+                Next
 
                 pgIdDetail = "Insert"
                 For Each r As DataRow In dt.Select(Nothing, Nothing, DataViewRowState.Added)
@@ -557,13 +557,13 @@ Namespace Pages.Masters.ProdPlanRule
                     End If
                 Next
 
-                pgIdDetail = "Delete"
-                For Each r As DataRow In dt.Select(Nothing, Nothing, DataViewRowState.Deleted)
-                    Dim splitCaseId As String = r("SplitCaseId", DataRowVersion.Original).ToString()
-                    If Not String.IsNullOrEmpty(splitCaseId) Then
-                        repo.DeleteSplitCase(splitCaseId:=splitCaseId)
-                    End If
-                Next
+                'pgIdDetail = "Delete"
+                'For Each r As DataRow In dt.Select(Nothing, Nothing, DataViewRowState.Deleted)
+                '    Dim splitCaseId As String = r("SplitCaseId", DataRowVersion.Original).ToString()
+                '    If Not String.IsNullOrEmpty(splitCaseId) Then
+                '        repo.DeleteSplitCase(splitCaseId:=splitCaseId)
+                '    End If
+                'Next
 
                 LoadProdPlanRuleHeader(ProdPlanRuleId)
                 Dim fresh = LoadProdPlanRuleTableFromDb()

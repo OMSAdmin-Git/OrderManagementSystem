@@ -1507,7 +1507,7 @@ Namespace Services
                     End If
                 End If
                 If (Not String.IsNullOrEmpty(r.CustomerItemNo)) Then
-                    sufix = $": {r.CustomerItemNo}"
+                    sufix = $": {If(String.IsNullOrEmpty(r.CustomerItemNo), r.ProductCode, r.CustomerItemNo)}"
                 End If
                 ' --- ① 必須チェック ---
                 ' 希望納期

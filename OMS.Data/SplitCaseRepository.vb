@@ -107,9 +107,9 @@ Namespace OMS.Data
             ' 分割条件の優先順位マスタ
             Dim priorityMap As New Dictionary(Of String, Integer) From {{"GT", 1}, {"GE", 2}, {"LT", 3}, {"LE", 4}}
 
-            ' 1. Qty が大きい順（降順）
+            ' 1. Qty が大きい順（昇順）
             ' 2. Qty が同じ場合は priorityMap の優先度順（昇順：1 -> 2 -> 3 -> 4、定義外は 99）
-            Return splitCaseRuleList.OrderByDescending(Function(sd) sd.Qty) _
+            Return splitCaseRuleList.OrderBy(Function(sd) sd.Qty) _
                                 .ThenBy(Function(sd) If(sd.QtyConditionType IsNot Nothing AndAlso priorityMap.ContainsKey(sd.QtyConditionType), priorityMap(sd.QtyConditionType), 99)).ToList()
 
         End Function
